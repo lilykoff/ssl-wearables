@@ -3,10 +3,17 @@ conda create -n ssl_env python=3.7
 conda activate ssl_env
 pip install -r req.txt
 
+# to download capture 24 
+sbatch --partition=standard --account=koffman_lab data_parsing/download_capture24.sh
+
 # to generate the capture24 dataset (processed) 
 python data_parsing/make_capture24.py 
 # run python mtl.py runtime.gpu=0 data.data_root=capture24_100hz_w10_o0 runtime.is_epoch_data=True data=ssl_capture_24 task=all task.scale=false augmentation=all   model=resnet data.batch_subject_num=5 dataloader=ten_sec
   # data=capture24_30s \
+# test 
+WINDOW=30 LABEL=Walmsley2020 MODE=cv EXTRA="--epochs 2 --max_windows 20000"   sbatch --partition=gpu --account=koffman_lab --array=0 slurm/c24_finetune.sh
+WINDOW=30 LABEL=Walmsley2020 MODE=cv sbatch --partition=gpu --account=koffman_lab --array=0-4 slurm/c24_finetune.sh
+WINDOW=10 LABEL=Walmsley2020 MODE=cv sbatch --partition=gpu --account=koffman_lab --array=0-4 slurm/c24_finetune.sh
 
 ### model fine tuning on capture 24 ### 
 export OMP_NUM_THREADS=4
