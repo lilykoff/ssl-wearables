@@ -19,11 +19,12 @@ source "${PYVENV:-$HOME/envs/ssl_wearables}/bin/activate"
 # ---- paths (defaults assume you submit from the repo root; data/ is git-ignored) ----
 REPO="${SLURM_SUBMIT_DIR:-$(pwd)}"
 RAW_DIR="${RAW_DIR:-${REPO}/data/capture24}"            # P001.csv.gz ... + annotation-label-dictionary.csv
-OUT_DIR="${OUT_DIR:-${REPO}/data/capture24_30hz_w10}"   # output
+OUT_DIR="${OUT_DIR:-${REPO}/data/capture24_30hz}"       # output: <OUT_DIR>/w10 and <OUT_DIR>/w30
 # --------------------
 
 cd "${REPO}"
 python data_parsing/make_capture24_30hz.py \
   --raw_dir "${RAW_DIR}" \
   --out_dir "${OUT_DIR}" \
+  --window_secs 10 30 \
   --workers ${SLURM_CPUS_PER_TASK}

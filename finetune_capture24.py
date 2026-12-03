@@ -34,8 +34,7 @@ import torch.optim as optim
 from sklearn import metrics
 
 from sslearning.models.accNet import Resnet
-
-INPUT_LEN = 300  # 10 s @ 30 Hz
+from sslearning.activity_utils import ActivityHMM, aggregate_minutes
 PERMS = torch.tensor(
     [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 )
@@ -44,9 +43,10 @@ PERMS = torch.tensor(
 # ----------------------------------------------------------------------------
 # model
 # ----------------------------------------------------------------------------
-def build_model(n_classes):
+def build_model(n_classes, window_sec):
+    """window_sec = 10 -> harnet10 architecture (input 300), 30 -> harnet30 (input 900)."""
     return Resnet(
-        output_size=n_classes, is_eva=True, resnet_version=1, epoch_len=10
+        output_size=n_classes, is_eva=True, resnet_version=1, epoch_len=window_sec
     )
 
 
@@ -157,22 +157,16 @@ def summarize(y, p, classes, pids=None):
     return r
 
 
-def minute_level(pid, tm, y, prob, min_windows=5):
-    """Aggregate 10 s windows to minutes: mean probability, argmax. Only minutes
-    with >= min_windows windows and a single true label are scored."""
-    df = pd.DataFrame({"pid": pid, "minute": pd.to_datetime(tm).floor("min"), "y": y})
-    P = pd.DataFrame(prob)
-    P["pid"], P["minute"], P["y"] = df["pid"].values, df["minute"].values, y
-    g = P.groupby(["pid", "minute"])
-    n = g.size()
-    nuniq = g["y"].nunique()
-    keep = n[(n >= min_windows) & (nuniq == 1)].index
-    mean = g.mean().loc[keep]
-    return (
-        mean.index.get_level_values("pid").values,
-        mean["y"].values.astype(int),
-        mean.drop(columns=["y"]).values.argmax(1),
-    )
+def minute_scores(pid, tm, y, prob, hmm_labels, classes, window_sec):
+    """Score at minute level. A minute needs (almost) all of its windows:
+    6 per minute -> at least 5; 2 per minute -> both."""
+    n_per_min = 60 // window_sec
+    min_w = n_per_min if n_per_min <= 2 else n_per_min - 1
+    m = aggregate_minutes(pid, tm, prob, hmm_labels, y=y, min_windows=min_w)
+    out = {"minute_level": summarize(m["y_true"].values, m["pred"].values, classes, m["pid"].values)}
+    if hmm_labels is not None:
+        out["minute_level_hmm"] = summarize(m["y_true"].values, m["pred_hmm"].values, classes, m["pid"].values)
+    return out
 
 
 # ----------------------------------------------------------------------------
@@ -180,7 +174,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data_dir", required=True)
     ap.add_argument("--label", required=True, choices=["Walmsley2020", "Willetts2018"])
-    ap.add_argument("--weights", required=True, help="pre-trained mtl_best.mdl (harnet10)")
+    ap.add_argument("--window_sec", type=int, required=True, choices=[10, 30], help="must match the data in --data_dir and --weights (10: mtl_best.mdl, 30: mtl_30_best.mdl)")
+    ap.add_argument("--weights", required=True, help="pre-trained mtl_best.mdl (10 s) or mtl_30_best.mdl (30 s)")
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--mode", choices=["cv", "final"], default="cv")
     ap.add_argument("--fold", type=int, default=0)
@@ -188,9 +183,9 @@ def main():
     ap.add_argument("--val_frac", type=float, default=0.125)
     ap.add_argument("--split_seed", type=int, default=41)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--epochs", type=int, default=50)
-    ap.add_argument("--patience", type=int, default=5)
-    ap.add_argument("--batch_size", type=int, default=512)
+    ap.add_argument("--epochs", type=int, default=100)
+    ap.add_argument("--patience", type=int, default=10)
+    ap.add_argument("--batch_size", type=int, default=1000)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--no_aug", action="store_true")
     ap.add_argument("--no_class_weights", action="store_true")
@@ -208,7 +203,8 @@ def main():
     Ystr = np.load(os.path.join(a.data_dir, "Y_%s.npy" % a.label), allow_pickle=True).astype(str)
     pid = np.load(os.path.join(a.data_dir, "pid.npy"), allow_pickle=True).astype(str)
     tm = np.load(os.path.join(a.data_dir, "time.npy"), allow_pickle=True)
-    assert X.shape[1:] == (INPUT_LEN, 3), "expected (N,300,3), got %s" % (X.shape,)
+    input_len = 30 * a.window_sec
+    assert X.shape[1:] == (input_len, 3), "expected (N,%d,3) for window_sec=%d, got %s" % (input_len, a.window_sec, X.shape)
     if a.max_windows and a.max_windows < len(X):
         sel = np.sort(rng.choice(len(X), a.max_windows, replace=False))
         X, Ystr, pid, tm = X[sel], Ystr[sel], pid[sel], tm[sel]
@@ -229,7 +225,7 @@ def main():
     print("class weights:", dict(zip(classes, np.round(w, 3))))
     loss_fn = nn.CrossEntropyLoss(weight=weight)
 
-    model = build_model(len(classes))
+    model = build_model(len(classes), a.window_sec)
     load_pretrained(model, a.weights)
     model.to(dev)
     opt = optim.Adam(model.parameters(), lr=a.lr, amsgrad=True)
@@ -267,11 +263,19 @@ def main():
                 print("early stopping")
                 break
 
+    # --- reload best checkpoint; fit HMM on the validation-subject predictions ---
+    model.load_state_dict(torch.load(ckpt, map_location=dev))
+    pv = predict(model, Xva, dev)
+    hmm = ActivityHMM().fit(pv, yva, pid[va], tm[va], a.window_sec)
+    hmm.save(os.path.join(a.out_dir, "hmm.npz"))
+    print("HMM emission (rows = true class):\n", np.round(hmm.emission, 3), "\nHMM transition:\n", np.round(hmm.transition, 3))
+
     # --- save inference metadata ---
     json.dump(cmap, open(os.path.join(a.out_dir, "label_mapping.json"), "w"), indent=2)
     meta = {
-        "arch": "Resnet(is_eva=True, resnet_version=1, epoch_len=10)",
-        "input": "(B,3,300): 10 s @ 30 Hz, units g, channels x,y,z; resample with anti-aliased resample_poly",
+        "arch": "Resnet(is_eva=True, resnet_version=1, epoch_len=%d)" % a.window_sec,
+        "window_sec": a.window_sec,
+        "input": "(B,3,%d): %d s @ 30 Hz, units g, channels x,y,z; resample with anti-aliased resample_poly" % (input_len, a.window_sec),
         "classes": classes, "label_scheme": a.label, "mode": a.mode, "fold": a.fold,
         "best_val_macro_f1": best, "args": vars(a),
         "train_subjects": list(map(str, tr_s)), "val_subjects": list(map(str, va_s)), "test_subjects": list(map(str, te_s)),
@@ -280,15 +284,17 @@ def main():
 
     # --- test evaluation with the best checkpoint ---
     if a.mode == "cv":
-        model.load_state_dict(torch.load(ckpt, map_location=dev))
         Xte, yte, pte, tte = X[te], y[te], pid[te], tm[te]
         prob = predict(model, Xte, dev)
         pred = prob.argmax(1)
-        res = {"window_level_10s": summarize(yte, pred, classes, pte)}
-        mp, my, mpred = minute_level(pte, tte, yte, prob)
-        res["minute_level"] = summarize(my, mpred, classes, mp)
+        pred_hmm = hmm.smooth(pred, pte, tte, a.window_sec)
+        res = {
+            "window_level": summarize(yte, pred, classes, pte),
+            "window_level_hmm": summarize(yte, pred_hmm, classes, pte),
+        }
+        res.update(minute_scores(pte, tte, yte, prob, pred_hmm, classes, a.window_sec))
         json.dump(res, open(os.path.join(a.out_dir, "test_metrics.json"), "w"), indent=2)
-        np.savez_compressed(os.path.join(a.out_dir, "test_predictions.npz"), pid=pte, time=tte, y_true=yte, prob=prob.astype(np.float32), classes=np.array(classes))
+        np.savez_compressed(os.path.join(a.out_dir, "test_predictions.npz"), pid=pte, time=tte, y_true=yte, prob=prob.astype(np.float32), pred_hmm=pred_hmm, classes=np.array(classes))
         print(json.dumps({k: {m: v[m] for m in ("n", "accuracy", "macro_f1", "kappa")} for k, v in res.items()}, indent=2))
     print("done ->", a.out_dir)
 

@@ -6,16 +6,22 @@ Pipeline per participant
   raw 80 Hz csv(s) -> split into contiguous segments (gaps > --max_gap s)
   -> interpolate onto a uniform 80 Hz grid (fills the 1-sample-per-minute gap)
   -> anti-aliased resample to 30 Hz (same resample_to_30hz as Capture-24)
-  -> 10 s windows aligned to 10 s clock boundaries (6 per minute)
-  -> model softmax -> mean of the 6 window probabilities per minute -> argmax
+  -> windows of W = 10 or 30 s aligned to W-second clock boundaries (6 or 2 per minute)
+  -> model softmax per window; HMM (fitted on Capture-24 validation subjects) smooths the
+     window label sequence
+  -> minute: pred = argmax of the mean window probabilities,
+             pred_hmm = most frequent HMM-smoothed window label
 
 Input layout (edit `read_participant` if your files differ)
   --raw_root/<anything containing SEQN>/*.csv[.gz]      hourly files per participant, or
   --raw_root/<SEQN>.csv[.gz]                            one file per participant
   columns: HEADER_TIMESTAMP (or time/timestamp), X, Y, Z   [g]
+  e.g. pax_g/64594.csv.gz:  2000-01-07T17:30:00.013Z,0.818,-0.305,-0.346
+  (run once per cycle folder, e.g. pax_g and pax_h; SEQNs are unique across cycles)
 
 Output: <out_dir>/<SEQN>.csv.gz, one row per minute:
-  seqn, minute, n_windows, pred, p_<class>..., flat_frac, sd_g, + QC columns
+  seqn, minute, n_windows, pred, pred_hmm, p_<class>..., enmo_mg, sd_g, flat_frac, n_raw
+  (non-wear and MIMS come from PAXMIN and are joined separately)
 and <out_dir>/done_<task>.txt.
 
 Array jobs: --task_id i --n_tasks N processes participants i, i+N, ...
@@ -34,11 +40,11 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_parsing"))
 from finetune_capture24 import build_model  # noqa: E402
+from sslearning.activity_utils import ActivityHMM, aggregate_minutes  # noqa: E402
 from make_capture24_30hz import resample_to_30hz  # noqa: E402
 
 SRC_HZ = 80
-WIN_SEC = 10
-WIN_OUT = 300
+TARGET_HZ = 30
 TS_NAMES = ("header_timestamp", "timestamp", "time", "datetime")
 
 
@@ -67,41 +73,52 @@ def find_participants(raw_root):
     return out
 
 
-def read_participant(files):
-    """-> DataFrame(t[datetime64[ns]], x, y, z) sorted by time, duplicates removed."""
-    parts = []
+CHUNK_ROWS = 2_000_000  # rows parsed at a time (a full participant is ~56 M rows)
+
+
+def read_participant(files, chunk_rows=None):
+    """-> DataFrame(t[datetime64[ns]], x, y, z), strictly increasing in time.
+    Reads in chunks and converts timestamps immediately, so memory stays at
+    ~20 bytes/row instead of holding millions of Python strings."""
+    chunk_rows = chunk_rows or CHUNK_ROWS
+    T, XYZ = [], []
     for f in files:
-        df = pd.read_csv(f)
-        cols = {c.lower(): c for c in df.columns}
+        head = pd.read_csv(f, nrows=0)
+        cols = {c.lower(): c for c in head.columns}
         tcol = next((cols[n] for n in TS_NAMES if n in cols), None)
         if tcol is None or not all(a in cols for a in "xyz"):
-            raise ValueError("%s: need timestamp + x,y,z columns, got %s" % (f, list(df.columns)))
-        parts.append(
-            pd.DataFrame(
-                {
-                    "t": pd.to_datetime(df[tcol]),
-                    "x": df[cols["x"]].astype("f4"),
-                    "y": df[cols["y"]].astype("f4"),
-                    "z": df[cols["z"]].astype("f4"),
-                }
-            )
-        )
-    d = pd.concat(parts, ignore_index=True).sort_values("t")
-    return d.drop_duplicates("t").reset_index(drop=True)
+            raise ValueError("%s: need timestamp + x,y,z columns, got %s" % (f, list(head.columns)))
+        use = [tcol, cols["x"], cols["y"], cols["z"]]
+        dt = {cols[a]: "f4" for a in "xyz"}
+        for ch in pd.read_csv(f, usecols=use, dtype=dt, chunksize=chunk_rows):
+            # utc=True accepts both '2000-01-07T17:30:00.013Z' and '2000-01-07 17:30:00.013'
+            t = pd.to_datetime(ch[tcol], utc=True)
+            T.append(t.values.astype("datetime64[ns]"))
+            XYZ.append(ch[[cols["x"], cols["y"], cols["z"]]].values.astype("f4"))
+    t = np.concatenate(T)
+    xyz = np.concatenate(XYZ)
+    if len(t) > 1 and not (np.diff(t.astype(np.int64)) > 0).all():
+        order = np.argsort(t, kind="stable")
+        t, xyz = t[order], xyz[order]
+        keep = np.r_[True, np.diff(t.astype(np.int64)) > 0]  # drop duplicate timestamps
+        t, xyz = t[keep], xyz[keep]
+    return pd.DataFrame({"t": t, "x": xyz[:, 0], "y": xyz[:, 1], "z": xyz[:, 2]})
 
 
 # ----------------------------------------------------------------------------
 # signal -> windows
 # ----------------------------------------------------------------------------
-def make_windows(d, src_hz=SRC_HZ, max_gap=1.0):
+def make_windows(d, src_hz=SRC_HZ, max_gap=1.0, win_sec=10):
     """Returns X (n,300,3) float32, t0 (n,) datetime64[ns] window starts, and QC
     arrays computed on the RAW samples of each window."""
+    WIN_SEC = win_sec
+    WIN_OUT = TARGET_HZ * win_sec
     t = d["t"].values.astype("datetime64[ns]").astype(np.int64) / 1e9  # seconds
     xyz = d[["x", "y", "z"]].values.astype(np.float64)
     brk = np.where(np.diff(t) > max_gap)[0] + 1
     starts = np.r_[0, brk]
     ends = np.r_[brk, len(t)]
-    Xs, T0, FLAT, SD, NRAW = [], [], [], [], []
+    Xs, T0, FLAT, SD, NRAW, ENMO = [], [], [], [], [], []
     for s, e in zip(starts, ends):
         ts, xs = t[s:e], xyz[s:e]
         first = np.ceil(ts[0] / WIN_SEC) * WIN_SEC  # align to 10 s boundary
@@ -115,11 +132,14 @@ def make_windows(d, src_hz=SRC_HZ, max_gap=1.0):
         Xs.append(x30)
         T0.append((first + np.arange(n_win) * WIN_SEC) * 1e9)
         # QC on the raw samples that fall in each window (idle-sleep => repeated values)
-        idx = np.searchsorted(ts, grid[:: WIN_SEC * src_hz])
-        for k, i0 in enumerate(idx):
-            i1 = np.searchsorted(ts, grid[min(n - 1, (k + 1) * WIN_SEC * src_hz - 1)], side="right")
-            w = xs[i0:i1]
+        bounds = np.searchsorted(ts, first + np.arange(n_win + 1) * WIN_SEC, side="left")
+        for k in range(n_win):
+            w = xs[bounds[k] : bounds[k + 1]]  # raw samples in [window start, next window start)
             NRAW.append(len(w))
+            if len(w) > 0:
+                ENMO.append(float(np.maximum(np.linalg.norm(w, axis=1) - 1.0, 0).mean() * 1000.0))
+            else:
+                ENMO.append(np.nan)
             if len(w) > 1:
                 FLAT.append(float(np.mean((np.diff(w, axis=0) == 0).all(axis=1))))
                 SD.append(float(np.linalg.norm(w, axis=1).std()))
@@ -130,7 +150,7 @@ def make_windows(d, src_hz=SRC_HZ, max_gap=1.0):
         return np.zeros((0, WIN_OUT, 3), "f4"), np.array([], "datetime64[ns]"), None
     X = np.concatenate(Xs).astype("f4")
     t0 = np.concatenate(T0).astype(np.int64).astype("datetime64[ns]")
-    qc = pd.DataFrame({"n_raw": NRAW, "flat_frac": FLAT, "sd_g": SD})
+    qc = pd.DataFrame({"n_raw": NRAW, "flat_frac": FLAT, "sd_g": SD, "enmo_mg": ENMO})
     return X, t0, qc
 
 
@@ -143,26 +163,28 @@ def predict_windows(model, X, dev, bs=2048):
     return np.concatenate(out) if out else np.zeros((0, 1))
 
 
-def to_minutes(t0, prob, qc, classes, seqn):
-    df = pd.DataFrame(prob, columns=["p_" + c for c in classes])
-    df["minute"] = pd.to_datetime(t0).floor("min")
-    df["flat_frac"], df["sd_g"], df["n_raw"] = qc["flat_frac"].values, qc["sd_g"].values, qc["n_raw"].values
-    g = df.groupby("minute")
-    m = g[["p_" + c for c in classes]].mean()
-    m["n_windows"] = g.size()
-    m["pred"] = np.array(classes)[m[["p_" + c for c in classes]].values.argmax(1)]
-    m["flat_frac"] = g["flat_frac"].mean()
-    m["sd_g"] = g["sd_g"].mean()
-    m["n_raw"] = g["n_raw"].sum()
-    m.insert(0, "seqn", seqn)
-    return m.reset_index()
+def to_minutes(t0, prob, qc, hmm_labels, classes, seqn):
+    pid = np.full(len(t0), seqn)
+    m = aggregate_minutes(pid, t0, prob, hmm_labels)
+    q = qc.copy()
+    q["minute"] = pd.to_datetime(t0).floor("min")
+    qm = q.groupby("minute").agg(
+        enmo_mg=("enmo_mg", "mean"), sd_g=("sd_g", "mean"), flat_frac=("flat_frac", "mean"), n_raw=("n_raw", "sum")
+    ).reset_index()
+    m = m.merge(qm, on="minute", how="left")
+    names = np.array(classes)
+    m["pred"], m["pred_hmm"] = names[m["pred"].values], names[m["pred_hmm"].values]
+    m = m.rename(columns=dict(pid="seqn", **{"p%d" % k: "p_" + c for k, c in enumerate(classes)}))
+    cols = ["seqn", "minute", "n_windows", "pred", "pred_hmm"] + ["p_" + c for c in classes] + ["enmo_mg", "sd_g", "flat_frac", "n_raw"]
+    return m[cols]
 
 
 # ----------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw_root", required=True)
-    ap.add_argument("--model_dir", required=True, help="dir with best.pt + label_mapping.json (a *_final_fold0 run)")
+    ap.add_argument("--model_dir", required=True, help="dir with best.pt, label_mapping.json, hmm.npz (a *_final_fold0 run)")
+    ap.add_argument("--window_sec", type=int, required=True, choices=[10, 30], help="must match the model in --model_dir")
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--src_hz", type=int, default=SRC_HZ)
     ap.add_argument("--max_gap", type=float, default=1.0, help="seconds; larger gaps split the recording")
@@ -176,9 +198,13 @@ def main():
     dev = torch.device("cuda:%d" % a.gpu if a.gpu >= 0 and torch.cuda.is_available() else "cpu")
     mapping = json.load(open(os.path.join(a.model_dir, "label_mapping.json")))
     classes = [c for c, _ in sorted(mapping.items(), key=lambda kv: kv[1])]
-    model = build_model(len(classes))
+    meta = json.load(open(os.path.join(a.model_dir, "model_meta.json")))
+    if meta.get("window_sec") != a.window_sec:
+        raise SystemExit("model in %s was trained with window_sec=%s, not %d" % (a.model_dir, meta.get("window_sec"), a.window_sec))
+    model = build_model(len(classes), a.window_sec)
     model.load_state_dict(torch.load(os.path.join(a.model_dir, "best.pt"), map_location="cpu"))
     model.to(dev).eval()
+    hmm = ActivityHMM.load(os.path.join(a.model_dir, "hmm.npz"))
     print("model classes:", classes, "device:", dev)
 
     parts = find_participants(a.raw_root)
@@ -193,11 +219,14 @@ def main():
             continue
         try:
             d = read_participant(parts[seqn])
-            X, t0, qc = make_windows(d, a.src_hz, a.max_gap)
+            X, t0, qc = make_windows(d, a.src_hz, a.max_gap, a.window_sec)
             if len(X) == 0:
                 print("[%d/%d] %s: no usable windows" % (k + 1, len(ids), seqn))
                 continue
-            m = to_minutes(t0, predict_windows(model, X, dev), qc, classes, seqn)
+            prob = predict_windows(model, X, dev)
+            pid_arr = np.full(len(t0), seqn)
+            hmm_lab = hmm.smooth(prob.argmax(1), pid_arr, t0, a.window_sec)
+            m = to_minutes(t0, prob, qc, hmm_lab, classes, seqn)
             m.to_csv(outp + ".tmp", index=False, compression="gzip")
             os.replace(outp + ".tmp", outp)
             done.append(seqn)
