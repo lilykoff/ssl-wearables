@@ -30,8 +30,10 @@ fi
 echo "Free space in ${DEST}:"; df -h . | tail -1
 echo "Need ~15 GB (zip 6.4 GB + extracted ~7 GB)."
 
-# --- download (resumable) ---
-if command -v wget >/dev/null; then
+# --- download (resumable); skipped if a complete zip is already in place ---
+if [ -f "${ZIP}" ] && unzip -tq "${ZIP}" >/dev/null 2>&1; then
+  echo "${ZIP} is already a complete, valid zip; skipping download."
+elif command -v wget >/dev/null; then
   wget -c --tries=10 --waitretry=30 -O "${ZIP}" "${URL}"
 elif command -v curl >/dev/null; then
   curl -L -C - --retry 10 --retry-delay 30 -o "${ZIP}" "${URL}"
