@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=c24-ft
-# EDIT for your cluster, e.g.:  #SBATCH --partition=<gpu-partition>   #SBATCH --gres=gpu:1
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
+#SBATCH --partition=gpu
+#SBATCH --account=koffman_lab
 #SBATCH --mem=48G
 #SBATCH --time=12:00:00
 #SBATCH --output=eofiles/%x_%A_%a.out
@@ -14,9 +15,11 @@
 #   quick test:                  add EXTRA="--epochs 2 --max_windows 20000" to --export (quote it)
 
 set -euo pipefail
-# ---- environment: edit for your cluster ----
-# module load conda
-# conda activate ssl_env
+# ---- environment (override venv with PYVENV=...) ----
+module purge
+module load gcc/14.2.0
+module load python/3.13.11   # must match the modules used to create the venv
+source "${PYVENV:-$HOME/envs/ssl_wearables}/bin/activate"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
 # ---- paths (defaults assume you submit from the repo root; data/ and runs/ are git-ignored) ----

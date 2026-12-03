@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=nhanes-pred
+#SBATCH --partition=gpu
+#SBATCH --account=koffman_lab
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --time=04:00:00
+#SBATCH --output=eofiles/%x_%A_%a.out
+#SBATCH --error=eofiles/%x_%A_%a.err
+# Minute-level NHANES predictions. Submit from the repo root, one array task per shard, e.g.
+#   sbatch --array=0-19 --export=ALL,RAW_ROOT=/path/to/nhanes_raw,MODEL_DIR=runs/Walmsley2020_final_fold0,OUT_DIR=/path/out,N_TASKS=20 slurm/nhanes_predict.sh
+# quick test: add LIMIT=3 to --export and use --array=0
+
+set -euo pipefail
+module purge
+module load gcc/14.2.0
+module load python/3.13.11   # must match the modules used to create the venv
+source "${PYVENV:-$HOME/envs/ssl_wearables}/bin/activate"
+
+REPO="${SLURM_SUBMIT_DIR:-$(pwd)}"
+RAW_ROOT=${RAW_ROOT:?set RAW_ROOT}
+MODEL_DIR=${MODEL_DIR:?set MODEL_DIR}
+OUT_DIR=${OUT_DIR:?set OUT_DIR}
+N_TASKS=${N_TASKS:-1}
+LIMIT=${LIMIT:-0}
+
+cd "${REPO}"
+python predict_nhanes.py \
+  --raw_root "${RAW_ROOT}" --model_dir "${MODEL_DIR}" --out_dir "${OUT_DIR}" \
+  --task_id "${SLURM_ARRAY_TASK_ID:-0}" --n_tasks "${N_TASKS}" --limit "${LIMIT}" --gpu 0

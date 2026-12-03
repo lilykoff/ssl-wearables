@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=c24-prep
-# EDIT for your cluster, e.g.:  #SBATCH --partition=<cpu-partition>
+#SBATCH --partition=standard
+#SBATCH --account=koffman_lab
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=06:00:00
@@ -9,9 +10,11 @@
 # Submit from the repo root after `mkdir -p eofiles`.
 
 set -euo pipefail
-# ---- environment: edit for your cluster ----
-# module load conda
-# conda activate ssl_env
+# ---- environment (override venv with PYVENV=...) ----
+module purge
+module load gcc/14.2.0
+module load python/3.13.11   # must match the modules used to create the venv
+source "${PYVENV:-$HOME/envs/ssl_wearables}/bin/activate"
 
 # ---- paths (defaults assume you submit from the repo root; data/ is git-ignored) ----
 REPO="${SLURM_SUBMIT_DIR:-$(pwd)}"
