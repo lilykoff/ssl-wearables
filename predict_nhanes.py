@@ -76,13 +76,16 @@ def find_participants(raw_root):
 CHUNK_ROWS = 2_000_000  # rows parsed at a time (a full participant is ~56 M rows)
 
 
-def read_participant(files, chunk_rows=None):
+def read_participant(files, chunk_rows=None, max_rows=None):
     """-> DataFrame(t[datetime64[ns]], x, y, z), strictly increasing in time.
     Reads in chunks and converts timestamps immediately, so memory stays at
     ~20 bytes/row instead of holding millions of Python strings."""
     chunk_rows = chunk_rows or CHUNK_ROWS
     T, XYZ = [], []
+    n_read = 0
     for f in files:
+        if max_rows and n_read >= max_rows:
+            break
         head = pd.read_csv(f, nrows=0)
         cols = {c.lower(): c for c in head.columns}
         tcol = next((cols[n] for n in TS_NAMES if n in cols), None)
@@ -95,8 +98,13 @@ def read_participant(files, chunk_rows=None):
             t = pd.to_datetime(ch[tcol], utc=True)
             T.append(t.values.astype("datetime64[ns]"))
             XYZ.append(ch[[cols["x"], cols["y"], cols["z"]]].values.astype("f4"))
+            n_read += len(ch)
+            if max_rows and n_read >= max_rows:
+                break
     t = np.concatenate(T)
     xyz = np.concatenate(XYZ)
+    if max_rows:
+        t, xyz = t[:max_rows], xyz[:max_rows]
     if len(t) > 1 and not (np.diff(t.astype(np.int64)) > 0).all():
         order = np.argsort(t, kind="stable")
         t, xyz = t[order], xyz[order]
