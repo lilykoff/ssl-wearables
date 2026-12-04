@@ -5,9 +5,11 @@
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
-#SBATCH --time=04:00:00
+#SBATCH --time=01:30:00
 #SBATCH --output=eofiles/%x_%A_%a.out
 #SBATCH --error=eofiles/%x_%A_%a.err
+#SBATCH --mail-type=FAIL,END
+#SBATCH --mail-user=koffman@virginia.edu
 # Minute-level NHANES predictions. Submit from the repo root, one array task per shard, e.g.
 #   sbatch --array=0-19 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_g,MODEL_DIR=runs/Walmsley2020_w30_final_fold0,WINDOW=30,OUT_DIR=data/nhanes_pred/walmsley_w30/pax_g,N_TASKS=20 slurm/nhanes_predict.sh
 # quick test: add LIMIT=3 to --export and use --array=0
