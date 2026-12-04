@@ -191,9 +191,9 @@ def to_minutes(t0, prob, qc, hmm_labels, classes, seqn):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw_root", required=True)
-    ap.add_argument("--model_dir", required=True, help="dir with best.pt, label_mapping.json, hmm.npz (a *_final_fold0 run)")
+    ap.add_argument("--model_dir", required=True, nargs="+", help="dir(s) with best.pt, label_mapping.json, hmm.npz (a *_final_fold0 run). Several models of the SAME window length share one read+resample pass; give one --out_dir per model, in the same order")
     ap.add_argument("--window_sec", type=int, required=True, choices=[10, 30], help="must match the model in --model_dir")
-    ap.add_argument("--out_dir", required=True)
+    ap.add_argument("--out_dir", required=True, nargs="+")
     ap.add_argument("--src_hz", type=int, default=SRC_HZ)
     ap.add_argument("--max_gap", type=float, default=1.0, help="seconds; larger gaps split the recording")
     ap.add_argument("--task_id", type=int, default=0)
@@ -202,18 +202,22 @@ def main():
     ap.add_argument("--gpu", type=int, default=0, help="-1 = cpu")
     a = ap.parse_args()
 
-    os.makedirs(a.out_dir, exist_ok=True)
+    if len(a.model_dir) != len(a.out_dir):
+        raise SystemExit("need one --out_dir per --model_dir (%d vs %d)" % (len(a.model_dir), len(a.out_dir)))
     dev = torch.device("cuda:%d" % a.gpu if a.gpu >= 0 and torch.cuda.is_available() else "cpu")
-    mapping = json.load(open(os.path.join(a.model_dir, "label_mapping.json")))
-    classes = [c for c, _ in sorted(mapping.items(), key=lambda kv: kv[1])]
-    meta = json.load(open(os.path.join(a.model_dir, "model_meta.json")))
-    if meta.get("window_sec") != a.window_sec:
-        raise SystemExit("model in %s was trained with window_sec=%s, not %d" % (a.model_dir, meta.get("window_sec"), a.window_sec))
-    model = build_model(len(classes), a.window_sec)
-    model.load_state_dict(torch.load(os.path.join(a.model_dir, "best.pt"), map_location="cpu"))
-    model.to(dev).eval()
-    hmm = ActivityHMM.load(os.path.join(a.model_dir, "hmm.npz"))
-    print("model classes:", classes, "device:", dev)
+    models = []  # (out_dir, classes, model, hmm)
+    for mdir, odir in zip(a.model_dir, a.out_dir):
+        os.makedirs(odir, exist_ok=True)
+        mapping = json.load(open(os.path.join(mdir, "label_mapping.json")))
+        classes = [c for c, _ in sorted(mapping.items(), key=lambda kv: kv[1])]
+        meta = json.load(open(os.path.join(mdir, "model_meta.json")))
+        if meta.get("window_sec") != a.window_sec:
+            raise SystemExit("model in %s was trained with window_sec=%s, not %d" % (mdir, meta.get("window_sec"), a.window_sec))
+        model = build_model(len(classes), a.window_sec)
+        model.load_state_dict(torch.load(os.path.join(mdir, "best.pt"), map_location="cpu"))
+        model.to(dev).eval()
+        models.append((odir, classes, model, ActivityHMM.load(os.path.join(mdir, "hmm.npz"))))
+        print("model classes:", classes, "device:", dev, "->", odir)
 
     parts = find_participants(a.raw_root)
     ids = sorted(parts)[a.task_id :: a.n_tasks]
@@ -222,8 +226,8 @@ def main():
     print("participants found: %d ; this task: %d" % (len(parts), len(ids)))
     done = []
     for k, seqn in enumerate(ids):
-        outp = os.path.join(a.out_dir, "%s.csv.gz" % seqn)
-        if os.path.exists(outp):
+        todo = [m for m in models if not os.path.exists(os.path.join(m[0], "%s.csv.gz" % seqn))]
+        if not todo:
             continue
         try:
             d = read_participant(parts[seqn])
@@ -231,20 +235,24 @@ def main():
             if len(X) == 0:
                 print("[%d/%d] %s: no usable windows" % (k + 1, len(ids), seqn))
                 continue
-            prob = predict_windows(model, X, dev)
             pid_arr = np.full(len(t0), seqn)
-            hmm_lab = hmm.smooth(prob.argmax(1), pid_arr, t0, a.window_sec)
-            m = to_minutes(t0, prob, qc, hmm_lab, classes, seqn)
-            m.to_csv(outp + ".tmp", index=False, compression="gzip")
-            os.replace(outp + ".tmp", outp)
+            for odir, classes, model, hmm in todo:
+                outp = os.path.join(odir, "%s.csv.gz" % seqn)
+                prob = predict_windows(model, X, dev)
+                hmm_lab = hmm.smooth(prob.argmax(1), pid_arr, t0, a.window_sec)
+                m = to_minutes(t0, prob, qc, hmm_lab, classes, seqn)
+                m.to_csv(outp + ".tmp", index=False, compression="gzip")
+                os.replace(outp + ".tmp", outp)
             done.append(seqn)
-            print("[%d/%d] %s: %d windows -> %d minutes" % (k + 1, len(ids), seqn, len(X), len(m)), flush=True)
+            print("[%d/%d] %s: %d windows -> %d minutes (%d model(s))" % (k + 1, len(ids), seqn, len(X), len(m), len(todo)), flush=True)
         except Exception as e:  # keep going; failures are listed at the end
             print("[%d/%d] %s FAILED: %r" % (k + 1, len(ids), seqn, e), flush=True)
-            with open(os.path.join(a.out_dir, "failed_%d.txt" % a.task_id), "a") as f:
-                f.write("%s\t%r\n" % (seqn, e))
-    with open(os.path.join(a.out_dir, "done_%d.txt" % a.task_id), "w") as f:
-        f.write("\n".join(done) + "\n")
+            for odir in a.out_dir:
+                with open(os.path.join(odir, "failed_%d.txt" % a.task_id), "a") as f:
+                    f.write("%s\t%r\n" % (seqn, e))
+    for odir in a.out_dir:
+        with open(os.path.join(odir, "done_%d.txt" % a.task_id), "w") as f:
+            f.write("\n".join(done) + "\n")
 
 
 if __name__ == "__main__":
