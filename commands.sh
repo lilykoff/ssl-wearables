@@ -32,7 +32,7 @@ for L in Walmsley2020 Willetts2018; do for W in 10 30; do
   WINDOW=$W LABEL=$L MODE=final sbatch --partition=gpu --account=koffman_lab --array=0 slurm/c24_finetune.sh
 done; done
 
-# test on NHANES 
+# test on NHANES (one model)
 
 LIMIT=3 WINDOW=30 MODEL_DIR=runs/Walmsley2020_w30_final_fold0 RAW_ROOT=../nhanes_80hz/data/csv/pax_g OUT_DIR=nhanes_test sbatch --partition=gpu --account=koffman_lab --mail-type=FAIL,END --mail-user=koffman@virginia.edu slurm/nhanes_predict.sh
 
@@ -42,7 +42,12 @@ LIMIT=3 WINDOW=30 MODEL_DIR=runs/Walmsley2020_w30_final_fold0 RAW_ROOT=../nhanes
 
 # sbatch --array=0-199 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_g,MODEL_DIR=runs/Willetts2018_w30_final_fold0,WINDOW=30,OUT_DIR=data/nhanes_pred/willetts_w30/pax_g,N_TASKS=200 slurm/nhanes_predict.sh
 # sbatch --array=0-199 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_h,MODEL_DIR=runs/Willetts2018_w30_final_fold0,WINDOW=30,OUT_DIR=data/nhanes_pred/willetts_w30/pax_h,N_TASKS=200 slurm/nhanes_predict.sh
+
+# test on NHANES (two models)
+sbatch --array=0 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_g,MODEL_DIR="runs/Walmsley2020_w30_final_fold0 runs/Willetts2018_w30_final_fold0",WINDOW=30,OUT_DIR="nhanes_test_w nhanes_test_wi",N_TASKS=1,LIMIT=3 slurm/nhanes_predict.sh
+
 # run on NHANES 
 for C in g h; do
 sbatch --array=0-199 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_$C,MODEL_DIR="runs/Walmsley2020_w30_final_fold0 runs/Willetts2018_w30_final_fold0",WINDOW=30,OUT_DIR="data/nhanes_pred/walmsley_w30/pax_$C data/nhanes_pred/willetts_w30/pax_$C",N_TASKS=200 slurm/nhanes_predict.sh
 done
+
