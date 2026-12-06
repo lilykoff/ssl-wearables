@@ -54,3 +54,5 @@ done
 ## find the ones that failed 
 ls data/nhanes_pred/walmsley_w30/*/*failed*
 ls data/nhanes_pred/willetts_w30/*/*failed*
+
+Rnosave nhanes_join.R -J NH_JOIN --array=1-200 --mem=15G -o eofiles/%x_%A_%a.out -e eofiles/%x_%A_%a.err --partition=standard
