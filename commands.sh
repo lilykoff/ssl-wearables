@@ -51,3 +51,6 @@ for C in g h; do
 sbatch --array=0-199 --export=ALL,RAW_ROOT=../nhanes_80hz/data/csv/pax_$C,MODEL_DIR="runs/Walmsley2020_w30_final_fold0 runs/Willetts2018_w30_final_fold0",WINDOW=30,OUT_DIR="data/nhanes_pred/walmsley_w30/pax_$C data/nhanes_pred/willetts_w30/pax_$C",N_TASKS=200 slurm/nhanes_predict.sh
 done
 
+## find the ones that failed 
+ls data/nhanes_pred/walmsley_w30/*/*failed*
+ls data/nhanes_pred/willetts_w30/*/*failed*
