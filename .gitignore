@@ -76,3 +76,5 @@ tmp
 
 # env file
 .env
+.Rproj.user
+.positai

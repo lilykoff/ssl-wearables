@@ -1,5 +1,5 @@
 library(dplyr)
-force = FALSE
+force = TRUE
 path = "/project/koffman_project/ssl-wearables"
 source(here::here(path, "utils.R"))
 
@@ -78,7 +78,7 @@ join_and_write = function(row, data){
         
         smin = readr::read_csv(temp$smin) %>% 
           select(SEQN, PAXDAYM, PAXDAYWM, PAXAISMM, PAXMTSM,
-                 PAXQFM, PAXFLGSM, minute, scssl_steps, scrf_steps)
+                 PAXQFM, PAXFLGSM, PAXPREDM, minute, scssl_steps, scrf_steps)
         
         joined_wa_wl = full_join(wa, wl, by = c("seqn", "minute"))
         
