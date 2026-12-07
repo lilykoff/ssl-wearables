@@ -60,4 +60,4 @@ summary_df = future_map_dfr(.x = joined_files, .f = get_daily_summary) %>%
   rename(SEQN = seqn) %>% 
   mutate(SEQN = as.character(SEQN))
 
-write_csv(summary_df, here::here("results", "nhanes_daily_summaries.csv"))
+write_csv(summary_df, here::here("results", "nhanes_daily_summaries.csv.gz"))
