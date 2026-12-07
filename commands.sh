@@ -55,4 +55,8 @@ done
 ls data/nhanes_pred/walmsley_w30/*/*failed*
 ls data/nhanes_pred/willetts_w30/*/*failed*
 
-Rnosave nhanes_join.R -J NH_JOIN --array=1-200 --mem=15G -o eofiles/%x_%A_%a.out -e eofiles/%x_%A_%a.err --partition=standard
+Rnosave R/01_nhanes_join.R -J NH_JOIN --array=1-199 --mem=15G -o eofiles/%x_%A_%a.out -e eofiles/%x_%A_%a.err --partition=standard
+
+Rnosave R/02_make_1440.R -J MAKE_1440 --mem=100G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
+
+Rnosave R/02_get_daily_summaries.R -J MAKE_SUMM --mem=100G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard

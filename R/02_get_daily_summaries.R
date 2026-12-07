@@ -23,7 +23,8 @@ get_daily_summary = function(f) {
   temp = read_csv(f) %>% 
     select(seqn, minute, PAXDAYM, PAXMTSM, PAXFLGSM, PAXPREDM, contains("steps"), 
            pred_hmm_walmsley, pred_hmm_willetts) %>% 
-    mutate(across(c(contains("hmm"), contains("steps")), ~if_else(PAXPREDM == 3 | !is.na(PAXFLGSM), NA, .x)))
+    mutate(across(c(contains("hmm"), contains("steps"), PAXPREDM), ~if_else(!is.na(PAXFLGSM), NA, .x)),
+           across(c(contains("hmm"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x)))
   
   temp %>% 
     group_by(seqn, PAXDAYM) %>% 
@@ -39,7 +40,9 @@ get_daily_summary = function(f) {
               willetts_walk = sum(pred_hmm_willetts == "walking", na.rm = TRUE),
               nhanes_wake = sum(PAXPREDM == 1, na.rm = TRUE),
               nhanes_sleep = sum(PAXPREDM == 2, na.rm = TRUE),
+              nhanes_wear = sum(PAXPREDM != 3, na.rm = TRUE),
               nhanes_mims = sum(PAXMTSM, na.rm = TRUE),
+              nhanes_flagged = sum(!is.na(PAXFLGSM)), 
               steps = sum(scssl_steps, na.rm = TRUE),
               steps_sed = sum(scssl_steps[pred_hmm_walmsley == "sedentary"]),
               steps_light = sum(scssl_steps[pred_hmm_walmsley == "light"]),
