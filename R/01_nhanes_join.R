@@ -53,7 +53,10 @@ filenames_df = tibble(walmsley = walmsley_files,
 filenames_df = 
   filenames_df %>% 
   mutate(fold = rep(1:200, each = ceiling(nrow(filenames_df)/200))[1:nrow(filenames_df)])
-
+ 
+filenames_df |> 
+  filter(seqn %in% c("75416", "74344", "77693", "63656", "64736", "70181")) |> 
+  pull(fold)
 df_temp = 
   filenames_df %>% 
   filter(fold == ifold) 
@@ -78,7 +81,7 @@ join_and_write = function(row, data){
         
         smin = readr::read_csv(temp$smin) %>% 
           select(SEQN, PAXDAYM, PAXDAYWM, PAXAISMM, PAXMTSM,
-                 PAXQFM, PAXFLGSM, PAXPREDM, minute, scssl_steps, scrf_steps)
+                 PAXQFM, PAXFLGSM, PAXPREDM, minute, scssl_steps)
         
         joined_wa_wl = full_join(wa, wl, by = c("seqn", "minute"))
         
