@@ -54,6 +54,9 @@ get_daily_summary = function(f) {
               steps_willettssleep = sum(scssl_steps[pred_hmm_willetts == "sleep"]),
               steps_vehicle = sum(scssl_steps[pred_hmm_willetts == "vehicle"]),
               steps_walking = sum(scssl_steps[pred_hmm_willetts == "walking"]),
+              mims_sed = sum(PAXMTSM[pred_hmm_walmsley == "sedentary"]),
+              mims_light = sum(PAXMTSM[pred_hmm_walmsley == "light"]),
+              mims_mv = sum(PAXMTSM[pred_hmm_walmsley == "moderate-vigorous"]),
               .groups = "drop") 
 }
 
