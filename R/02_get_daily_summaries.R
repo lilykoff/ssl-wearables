@@ -57,6 +57,11 @@ get_daily_summary = function(f) {
               mims_sed = sum(PAXMTSM[pred_hmm_walmsley == "sedentary"]),
               mims_light = sum(PAXMTSM[pred_hmm_walmsley == "light"]),
               mims_mv = sum(PAXMTSM[pred_hmm_walmsley == "moderate-vigorous"]),
+              mims_cycling = sum(PAXMTSM[pred_hmm_willetts == "cycling"]),
+              mims_mixed = sum(PAXMTSM[pred_hmm_willetts == "mixed"]),
+              mims_vehicle = sum(PAXMTSM[pred_hmm_willetts == "vehicle"]),
+              mims_walk = sum(PAXMTSM[pred_hmm_willetts == "walking"]),
+              mims_sitstand = sum(PAXMTSM[pred_hmm_willetts == "sitstand"]),
               .groups = "drop") 
 }
 
