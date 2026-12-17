@@ -1,0 +1,46 @@
+name: Sync figures to Overleaf
+
+on:
+  push:
+    branches: [main]            # your GitHub branch name
+    paths:
+      - "figures/**"            # only run when figures change
+  workflow_dispatch:
+
+# Don't let two syncs run at once
+concurrency:
+  group: overleaf-sync
+  cancel-in-progress: false
+
+env:
+  SRC_DIR: figures              # folder in your GitHub repo
+  DEST_DIR: figures             # folder inside the Overleaf project
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out GitHub repo
+        uses: actions/checkout@v4
+
+      - name: Clone Overleaf project
+        run: |
+          git clone "https://git:${{ secrets.OVERLEAF_TOKEN }}@git.overleaf.com/${{ secrets.OVERLEAF_PROJECT_ID }}" /tmp/overleaf
+
+      - name: Copy figures
+        run: |
+          mkdir -p "/tmp/overleaf/$DEST_DIR"
+          rsync -av --delete "$SRC_DIR"/ "/tmp/overleaf/$DEST_DIR"/
+
+      - name: Commit and push if changed
+        working-directory: /tmp/overleaf
+        run: |
+          git config user.name  "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A "$DEST_DIR"
+          if git diff --cached --quiet; then
+            echo "No figure changes."
+          else
+            git commit -m "Sync figures from GitHub (${GITHUB_SHA::7})"
+            git push origin HEAD
+          fi
