@@ -1,0 +1,285 @@
+
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{multicol, multirow,comment}
+\usepackage{graphicx,psfrag,epsf}
+\usepackage{enumerate}
+\usepackage{array}
+\usepackage{dcolumn}
+%\usepackage{hyperref}
+\usepackage[numbers]{natbib}
+\usepackage{url} % not crucial - just used below for the URL 
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{chngcntr}
+% \usepackage[pagewise]{lineno}
+\usepackage{lineno}
+%\pdfminorversion=4
+% NOTE: To produce blinded version, replace "0" with "1" below.
+\newcommand{\blind}{1}
+
+% DON'T change margins - should be 1 inch all around.
+\addtolength{\oddsidemargin}{-.5in}%
+\addtolength{\evensidemargin}{-.5in}%
+\addtolength{\textwidth}{1in}%
+\addtolength{\textheight}{-.3in}%
+\addtolength{\topmargin}{-.8in}%
+
+%\linenumbers
+
+\begin{document}
+
+%\bibliographystyle{natbib}
+
+\def\spacingset#1{\renewcommand{\baselinestretch}%
+{#1}\small\normalsize} \spacingset{1}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\nolinenumbers
+\if1\blind
+{
+
+
+  \title{\bf Comparing Physical Activity over the Lifespan by Gender in NHANES 2011-2014}
+  \author{Lily Koffman$^{1*}$\\
+         Ciprian Crainiceanu$^1$\\
+         John Muschelli$^1$\\
+         \textbf{Running title}: Sex differences in NHANES\\
+         $^1$Department of Biostatistics, Johns Hopkins Bloomberg School of Public Health\\
+         $^*$Corresponding author: lkoffma2@jh.edu, 615 N Wolfe St, Baltimore MD 21231 }
+  \maketitle
+} \fi
+
+\if0\blind
+{
+  \bigskip
+  \bigskip
+  \bigskip
+  \begin{center}
+    {\LARGE\bf }
+\end{center}
+  \medskip
+} \fi
+
+\clearpage 
+% \linenumbers
+\begin{abstract}
+\noindent \textbf{Purpose:}\\ The use of wearable accelerometers in nationally representative surveys allows for characterization of patterns in physical activity (PA) across the course of the lifespan, and evaluate differences in these patterns between groups, including men and women. 
+\textbf{Methods:}\\  We use publicly available minute-level accelerometry data from NHANES 2011-2014 to quantify total volume of PA, as measured by MIMS and Activity Counts (AC), and intensity of PA (light, moderate, vigorous) by age and sex. 
+\textbf{Results:} \\ 
+\textbf{Conclusion:}\\ 
+\end{abstract}
+
+\noindent%
+{\it Keywords:}  accelerometry, mortality, physical activity, health disparities
+\vfill
+
+\newpage
+\spacingset{1.45} % DON'T change the spacing!
+\section{Introduction}
+\label{sec:intro}
+
+% paragraph on importance of physical activity and adherence to PA guidelines 
+The health benefits of physical activity (PA) are numerous and have been well-documented \cite{pa_benefits}. In recent years, improvements in wearable technology have allowed for monitoring of PA using acceleometry \cite{Karas2019}. Accelerometers worn at the hip or wrist collect acceleration in three dimensions at the order of 30 to 100 observations per second, and can be worn for a week or longer in the free-living setting. Accelerometry data can be summarized at the various levels (minute, hour, day) to provide information about PA across the day. Several large studies, including the National Health and Nutrition Examination Survey (NHANES) and UK Biobank, have deployed wearable accelerometers to assess PA. 
+
+
+
+
+
+% paragraph on current knowledge of sex differences wrt PA 
+Given the crucial role of PA in health, identification of PA disparities is important for targeted interventions. The current understanding of gender differences in PA is mostly based in self-reported data. Several large surveys have found that women have lower physical activity on average than men, both in the US \cite{Carlson2009, cardiology_sex_diffs} and worldwide \cite{lancet_pa, ww_gender_gap}. However, self-reported PA data may suffer from floor effects, recall bias, information bias, and social desirability response bias \cite{Prince2020, Folley2018}. Indeed, several studies have shown that objectively-measured (accelerometry-derived) PA data is more accurate than self-reported PA data \cite{Prince2008}, particularly for estimation of higher intensity PA. Individuals tend to over-report time spent in moderate-to-vigorous activity and under-report time spent sedentary, compared to estimates derived from accelerometry. Proportional bias, where the difference between self-reported and objectively measured activity increases as the mean of the two measures increases, is often present \cite{self_report_undergrads, norway_self_report}. Furthermore, the difference in self-reported and objectively-measured PA may depend on gender and education level; Dystrad (2014) \cite{norway_self_report} found that men reported 47\% more moderate to vigorous PA than women but there were no differences in objectively-measured PA. 
+
+Several studies have used accelerometry-derived PA data to examine sex differences. Troiano (2008) \cite{troiano_nhanes} found that men across all ages have higher PA on average than women in the NHANES 2003-2004 wave. Using the 2003-2006 NHANES data, Varma (2018) \cite{pa_age_nhanes} came to a more nuanced conclusion: males have higher PA than females, especially moderate to vigorous PA, in adolescence and early adulthood, but exhibit a steeper decline in PA from midlife onwards and have lower total PA at older ages, which is driven by lower sedentary time and higher light PA. Martin (2014) \cite{nhanes_aging} used the 2003-2006 data and found that while men exhibit higher MVPA than women throughout the lifespan, women exhibit higher nonsedentary time after age 60, due to men replacing MVPA with sedentary time and women maintaining levels of light PA as they age. Using the same NHANES 2003-2006 data, Huang (2023) \cite{second_shift} found evidence of higher PA during the ``second shift'' (6pm-9pm) among professional women, which they hypothesize represents household chores. In NHANES 2011-2014, Belcher \cite{quantiles_2011} found that, in contrast to the NHANES 2003-2006 wave, females had higher activity after age six. In contrast, using step counts estimated from five different open source algorithms applied to NHANES 2011-2014, Koffman et. al. \cite{koffman_2024} found that mean steps were higher among males than females across all ages and algorithms tested.   
+
+
+These conflicting results may be due to differences in accelerometer device placement, differences in accelerometer devices, differences in algorithms and metrics used to summarize physical activity data, difference in population samples, or changes over time in physical activity. In particular, NHANES 2003-2006 and NHANES 2011-2014 used different device placement (hip vs. wrist, respectively), and different summarization algorithms (ActiGraph Activity Counts vs. Monitor Independent Movement Summaries [MIMS], respectively). However, the contrasting results of Belcher et. al. and Koffman et. al. are from the same study (NHANES 2011-2014) and same raw data, but find that males exhibit higher steps but lower MIMS than females. This could be due to differences in how men and women move (i.e., more women accumulate more non-steps PA), algorithmic bias in step counting algorithms, or a combination of the two. Recent advances in human activity recognition from high-frequency accelerometry data using deep learning make it possible to better understand these sex-specific differences. Deep learning models have been developed to classify activity into sleep, sedentary, light, and moderate-to-vigorous activity, without relying on summary metric-specific algorithms; these models have exhibited high accuracy in validation datasets \cite{actinet}. Minute-level activity intensity predictions combined with minute-level steps and minute-level MIMS allow for a deeper understanding of sex differences in accumulation of physical activity. 
+
+
+% what this paper contributes 
+In this study, we first obtain minute-level activity intensity predictions for all NHANES participants, using the ActiNet human activity recognition model with hidden markov model (HMM) smoothing. Using these minute level predicitions, we first describe activity intensity patterns across the day by age and sex. Next, we use function-on-scalar regression to quantify sex differences in physical activity by time of day, for monitor independent movement summaries (MIMS), steps, and time spent sleeping and in sedentary, light, and moderate-vigorous physical activity intensities. Finally, we investigate the male-female difference in steps and MIMS using Oaxaca-Blinder decompositions, which decompose the difference in steps (MIMS) into what is explained by differences in mean values of activity intensities and what is unexplained. 
+
+
+\section{Methods}\label{sec:methods}
+\subsection{Study population}\label{subsec:study_population}
+NHANES is a nationally representative study of approximately $5{,}000$ Americans per year. The study data are publicly available and include socioeconomic, demographic, dietary, and health-related questions. In waves G (2011-2012) and H (2013-2014), all participants aged six and older wore an ActiGraph GT3X+ on the non-dominant wrist for up to seven full consecutive days. The devices collected acceleration in three dimensions at a rate of $80$ observations per second (Hz). $6{,}917$ individuals in 2011-2012 and $7{,}776$ individuals in 2013-2014 had accelerometer data for analysis. Additional details on the accelerometer procedures can be found at \url{https://wwwn.cdc.gov/nchs/data/nhanes/2011-2012/manuals/Physical_Activity_Monitor_Manual.pdf}. 
+
+\subsection{Inclusion criteria}\label{subsec:inclusion_criteria}
+
+NHANES provides minute-level quality flags \cite{nhanes_pam} and a machine learning-based wear prediction for each minute: wake, sleep, nonwear, or unknown  \cite{nhanes_wear_algo}. Data were considered valid for an individual if all of the following were true: (1) at least $1{,}368$ minutes ($95$\% of a full day) were classified as wake wear, sleep wear, or unknown and did not have any data quality flags; (2) at least seven hours ($420$ minutes) of the day were classified as wake wear; and (3) at least seven hours ($420$ minutes) had non-zero activity level data (MIMS, see below). An individual was included in the analysis if they had at least three days of valid wear.
+
+\subsection{Accelerometery-derived physical activity summaries}\label{subsec:summaries}
+
+Minute-level accelerometry data were provided by NHANES in Monitor Independent Movement Summary (MIMS) units. MIMS are an open source summary of raw accelerometry data  \cite{MIMS}. In 2022, the raw (sub-second level) accelerometry data was released, which allowed for the the application of open source step counting algorithms to the data and the use of deep learning human activity recognition models on the data. Previously, we applied several step counting algorithms to the raw data \cite{koffman_2024}; the minute level step counts from this analysis are available on PhysioNet \cite{physionet}. In this paper, we focus on one step counting algoritm, the self-supervised learning version of Stepcount \cite{stepcount}, which we found to have the highest accuracy in labeled data \cite{Koffman2024}. 
+
+We also used the ActiNet model \cite{actinet} to obtain minute-level activity intensity predictions. ActiNet is a self-supervised 18-layer modified ResNet-V3 model wit hidden Markov model (HMM) smoothing. The models were fine-tuned on Capture-24 with both Walmsley and Willetts labels; the result is a minute level prediction of activity for each person in NHANES. Walmsley labels are either sleep, sedentary, light, or moderate to vigorous physical activity; Willetts labels are either sleep, sit/stand, vehicle, walking, cycling, or ``mixed.''  
+
+Subject-level PA summaries were calculated by taking the total MIMS, steps, or time spent in each respective activity category per day and averaging totals across valid days. Subject-level functional data objects were also obtained by taking the average minute-level value of each variable across valid days for each participant. 
+
+
+\subsection{Statistical Analysis}
+\subsubsection{Descriptive statistics}
+For each PA summary (MIMS, step count, time in intensity), the survey weighted mean and standard error of the variable by age was estimated using the \texttt{survey}CITE package in R, following NHANES guidelines for survey weighting. The means and associated 95\% confidence intervals were smoothed by age with locally weighted smoothing CITE. 
+
+\subsubsection{Visualization of time-use data}
+Lasagna plots (CITE) were generated to visualize time spent in different activity intensities by time of day. At each point minute (x-axis point) in the lasagna plot, the height of the layer is the survey-weighted proportion of individuals (out of the entire population) in that activity state. Heatmaps were also generated to visualize time spent in activity intensities. Each row of the heatmap is a day of the week, and each cell is the survey-weighted proportion of people in the activity intensity at that minute and day of week. A separate plot is generated for each activity category. 
+
+\subsubsection{Testing sex differences in PA}
+Survey-weighted function on scalar regression (FoSR) (CITE) was used to assess sex differences in MIMS, steps, and physical activity intensity patterns across the day. Let $Y_i(s)$ denote the physical activity outcome for participant $i$ at location $s$ in the functional domain, $s \in \{s_1, \dots, s_L\}$. The FoSR model is: 
+
+\[
+E[Y_i(s_l)] = \mathbf{X}_i\boldsymbol{\beta}(s_l)
+\]
+
+Covariates included in the model are sex; age, categorized into $[18,30), [30, 40), [40,50), [50, 60), [60, 70), 70+$ to allow for nonlinear effects; BMI, categorized as underweight, normal, overweight, or obese; and race/ethnicity, categorized as non-Hispanic white, non-Hispanic black, Hispanic, or other. 
+The functional coefficient $\hat{\beta}_k(s_l)$ is the estimated change in the outcome $Y(s_l)$ associated with a one unit increase in predictor $k$ at location $s_l$, holding all other covariates constant. 
+For steps and MIMS, the minute level observations form the functional outcomes. For the activity intensities, the number of minutes spent in each intensity are summarized by hour, and the function is number of minutes spent in the activity intensity from hour one through 24. reword this 
+
+\subsubsection{Decomposing sex differences in PA}
+We use Blinder-Oaxaca decompositions to study the difference in the mean steps and MIMS between males and females. The Blinder-Oaxaca decomposes the mean difference in and outcome between two groups into differences in levels of coefficients (i.e., differences in the distribution of covariates) and differences in the magnitude of coefficients. Blinder-Oaxaca decompositions have frequently been used in discrimination research: in particular, they have been used in the labor market to study earnings differences due to race and gender. 
+
+
+Let $\bar{Y}_f$ denote mean daily steps among females,  $\bar{Y}_m$ denote mean daily steps among males, and $\Delta Y$ denote the difference in the mean outcome between the two groups. In the context of linear regression, the means in each group can be expressed as: 
+\begin{align*}
+    \bar{Y}_f &= \bar{\mathbf{X}}_f' \boldsymbol{\hat{\beta}}_f\\
+    \bar{Y}_m &= \bar{\mathbf{X}}_m' \boldsymbol{\hat{\beta}}_m
+\end{align*}
+
+Where $\bar{\mathbf{X}}_f$ and $\bar{\mathbf{X}}_m$ are $p$-length vectors of the means of all explanatory variables in each group and $\boldsymbol{\hat{\beta}}_f$ and $\boldsymbol{\hat{\beta}}_m$ are the respective estimated regression coefficients. 
+
+We can express the difference in the mean outcomes as follows: 
+
+\begin{align*}
+    \Delta Y &= \bar{Y}_f - \bar{Y}_m\\
+    &= \bar{\mathbf{X}}_f'\hat{\boldsymbol{\beta}}_f - \bar{\mathbf{X}}_m'\hat{\boldsymbol{\beta}}_m \\
+    &= (\bar{\mathbf{X}}_f - \bar{\mathbf{X}}_m)'\hat{\boldsymbol{\beta}}_m + \bar{\mathbf{X}}_m(\hat{\boldsymbol{\beta}}_f -\hat{\boldsymbol{\beta}}_m) + (\bar{\mathbf{X}}_f - \bar{\mathbf{X}}_m)'(\hat{\boldsymbol{\beta}}_f -\hat{\boldsymbol{\beta}}_m)
+\end{align*}
+The first term is the \textit{endowments}, or the part of the mean difference attributable to differences in the explanatory variables, the second term is the  \textit{coefficients}, or the part of the mean difference attributable to differences in the regression coefficients, and the third term is the \textit{interaction}, which allows for the fact that differences in explanatory variables and coefficients can occur simultaneously.
+
+The endowments, coefficients, and interaction can be also be expressed in terms of each explanatory variable: 
+\begin{align*}
+    (\bar{\mathbf{X}}_f - \bar{\mathbf{X}}_m)'\hat{\boldsymbol{\beta}}_m &= (X_{1f} - X_{1m})\hat{\beta}_{1m} +  (X_{2f} - X_{2m})\hat{\beta}_{2m} +  \dots \\
+    \bar{\mathbf{X}}_m(\hat{\boldsymbol{\beta}}_f -\hat{\boldsymbol{\beta}}_m) &= X_{1m}(\hat{{\beta}}_{1f} -\hat{{\beta}}_{1m}) + X_{2m}(\hat{{\beta}}_{2f} -\hat{{\beta}}_{2m}) + \dots \\
+    (\bar{\mathbf{X}}_f - \bar{\mathbf{X}}_m)'(\hat{\boldsymbol{\beta}}_f -\hat{\boldsymbol{\beta}}_m) &= (X_{1f} - X_{1m})(\hat{{\beta}}_{1f} -\hat{{\beta}}_{1m}) + (X_{2f} - X_{2m})(\hat{{\beta}}_{2f} -\hat{{\beta}}_{2m}) + \dots
+\end{align*}
+
+
+Estimation uncertainty for the decompositions are estimated using a nonparametric bootstrap. $B$ bootstrap samples are generated by resampling the original data with replacement. The decomposition is calculated in each bootstrap sample. The standard error of the decomposition estimates is the standard deviation of the the $B$ decomposition estimates. 
+
+\noindent \textit{Modifying the Oaxaca-Blinder decompositions for complex survey data}
+We modified the Oaxaca-Blinder decomposition to account for the complex survey structure in the NHANES data. The modifications are as follows: (CITE earlier work) 
+\begin{enumerate}
+    \item The linear regressions are weighted with survey weights
+    \item The mean difference, $\Delta Y$, is a difference in weighted means
+    \item Estimation uncertainty. Instead of a standard nonparametric bootstrap, balanced repeated replication (BRR); CITE, is used to estimate uncertainty. $B$ BRR replicates are generated, where in each replicate, one PSU from each stratum is selected, the survey weights for the selected individuals are doubled, and the model is fit. The standard error of the decomposition estimates is the standard deviation across the $B$ BRR replicates. 
+\end{enumerate}
+
+
+We fit Oaxaca-Blinder decompositions for both MIMS and steps, separately, and compared the obtained decompositions. The explanatory variables included  age, body mass index (BMI), time spent sedentary (minutes per day), time spent in light activity (minutes per day), and time spent in moderate-to-vigorous physical activity (minutes per day).
+
+\subsubsection{Testing differences in steps/MIMS accumulation by physical activity intensity}
+
+The results of the Oaxaca-Blinder decomposition suggested that differences in coefficients may explain differences in totals. However, the coefficients from the Oaxaca-Blinder decomposition are difficult to interpret, because they depend on centering/values of other covariates and mean values. Thus, we fit separate regressions of the type: 
+
+\begin{align*}
+    y_{ik} &= \beta_0 + \beta_1 \text{male}_i + \beta_2 \text{age}_i + \beta_3 \text{BMI}_i + \epsilon_i \\
+    \epsilon_i &\sim \mathcal{N}(0, \sigma^2)
+\end{align*}
+
+Where $y_{ik}$ is the average steps or MIMS per minute in physical activity intensity $k$. For example, if $k$ is sedentary, $\hat{\beta}_1$ is the estimated difference in steps per minute accumulated in sedentary time for males minus females, controlling for age and BMI. If $\hat{\beta}_1$ is significant and positive, it signifies that males accumulate more steps during sedentary time than females. 
+
+
+\begin{comment}
+\subsubsection{Testing for differences in physical activity}
+To characterize physical activity patterns by age and sex across the lifespan, survey-weighted means by sex for each PA variable are calculated for the following age groups: $[18,30)$, $[30, 40)$, $[40,50)$, $[50, 60)$, $[60,70)$, $(70,79]$. Although individuals older than 79 are included in NHANES, age is top-coded at 80 and as such these individuals are excluded from the analysis. 
+
+To compare physical activity between males and females within age groups, a series of four survey-weighted linear regressions are performed for each PA variable within each age group. The PA variable is the outcome. Model 1 includes sex and wear minutes as predictors. Model 2 additionally controls for age (continuous). Model 3 additionally controls for race (non-Hispanic white, non-Hispanic Black, Mexican-American, other), and education (less than high school, high school or equivalent, more than high school). Model 4 additionally controls for BMI (obese, not obese) and self-reported health (excellent, good, very good or poor, fair). Point estimates and 95\% confidence intervals for the sex coefficient from each regression are used to assess sex differences in PA across each age group. 
+
+To assess differences in within-day activity patterns, the same four models are fit within each two-hour window of the day. To further assess within-day activity patterns, function on scalar regression is used .xxx need to explain more.
+
+\section{Results}\label{sec:results}
+
+\begin{table}[!htbp] \centering 
+  \caption{Regression Results} 
+  \label{} 
+\begin{tabular}{@{\extracolsep{5pt}}lD{.}{.}{-3} D{.}{.}{-3} D{.}{.}{-3} D{.}{.}{-3} } 
+\\[-1.8ex]\hline 
+\hline \\[-1.8ex] 
+ & \multicolumn{4}{c}{\textit{Dependent variable:}} \\ 
+\cline{2-5} 
+\\[-1.8ex] & \multicolumn{1}{c}{f1} & \multicolumn{1}{c}{f2} & \multicolumn{1}{c}{f3} & \multicolumn{1}{c}{f4} \\ 
+\\[-1.8ex] & \multicolumn{1}{c}{(1)} & \multicolumn{1}{c}{(2)} & \multicolumn{1}{c}{(3)} & \multicolumn{1}{c}{(4)}\\ 
+\hline \\[-1.8ex] 
+ genderMale & -186.655 & -188.576 & -391.620^{*} & -412.074^{*} \\ 
+  & (200.384) & (199.451) & (221.506) & (224.528) \\ 
+  wear & -3.341 & -3.494 & 6.266 & 10.406 \\ 
+  & (28.589) & (28.525) & (26.132) & (25.426) \\ 
+  age\_in\_years\_at\_screening &  & 6.091 & 16.669 & 20.026 \\ 
+  &  & (26.230) & (35.009) & (34.170) \\ 
+  cat\_raceMexican American &  &  & 999.948^{***} & 1,095.983^{***} \\ 
+  &  &  & (302.275) & (292.556) \\ 
+  cat\_raceOther &  &  & 390.207 & 411.724^{*} \\ 
+  &  &  & (237.481) & (239.446) \\ 
+  cat\_raceNon-Hispanic Black &  &  & 286.784 & 339.186 \\ 
+  &  &  & (246.014) & (239.732) \\ 
+  cat\_educationMore than HS &  &  & -1,210.335^{***} & -1,265.437^{***} \\ 
+  &  &  & (265.094) & (262.087) \\ 
+  cat\_educationLess than HS &  &  & 876.493^{*} & 902.430^{*} \\ 
+  &  &  & (458.027) & (469.580) \\ 
+  bin\_obese1 &  &  &  & -296.454 \\ 
+  &  &  &  & (232.617) \\ 
+  cat\_self\_reported\_healthFair or poor &  &  &  & -404.793 \\ 
+  &  &  &  & (297.873) \\ 
+  Constant & 19,547.970 & 19,622.230 & 5,891.906 & 20.564 \\ 
+  & (41,135.040) & (41,144.460) & (37,603.190) & (36,588.740) \\ 
+ \hline \\[-1.8ex] 
+Observations & \multicolumn{1}{c}{1,805} & \multicolumn{1}{c}{1,805} & \multicolumn{1}{c}{1,379} & \multicolumn{1}{c}{1,374} \\ 
+Akaike Inf. Crit. & \multicolumn{1}{c}{35,097.560} & \multicolumn{1}{c}{35,099.480} & \multicolumn{1}{c}{26,629.200} & \multicolumn{1}{c}{26,528.740} \\ 
+\hline 
+\hline \\[-1.8ex] 
+\textit{Note:}  & \multicolumn{4}{r}{$^{*}$p$<$0.1; $^{**}$p$<$0.05; $^{***}$p$<$0.01} \\ 
+\end{tabular} 
+\end{table} 
+\section{Discussion}
+
+Limitations: occupation data missing 
+Fundamental difference in measurement by self-report and accelerometer 
+\section*{Acknowledgments}
+This work was supported by the National Institutes of Health under Grant R01NS060910 and Grant R01AG075883. 
+\section*{Conflict of interest}
+Ciprian Crainiceanu is consulting for Bayer and Johnson and Johnson on methods development for wearable and implantable technologies. The details of these contracts are disclosed through the Johns Hopkins University eDisclose system. The research presented here is not related to and was not supported by this consulting work.
+\vspace{.1in}
+
+\end{comment}
+
+\pagenumbering{gobble}
+
+
+\bibliographystyle{vancouver}
+
+\bibliography{Bibliography-MM-MC}
+
+\clearpage
+ 
+\clearpage 
+\section*{Figures}
+\section*{Tables} 
+
+\clearpage 
+\appendix
+
+\renewcommand\thesection{}  % No section numbering for appendix sections
+
+% Customize figure and table numbering to be just "S" followed by the counter
+\renewcommand\thefigure{S\arabic{figure}}  % Figures start with "S"
+\renewcommand\thetable{S\arabic{table}}    % Tables start with "S"
+
+% Reset figure and table counters for the appendix
+\setcounter{figure}{0}
+\setcounter{table}{0}
+
+
+\section{Supplemental Figures and Tables}
+\end{document}
