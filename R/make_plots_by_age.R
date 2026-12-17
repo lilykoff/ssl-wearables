@@ -1,7 +1,7 @@
 library(tidyverse)
 library(survey)
 library(viridis)
-
+library(patchwork)
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
@@ -48,13 +48,14 @@ results = models %>%
 
 
 
-results %>%
+pa = 
+  results %>%
   filter(grepl("walmsley", metric) & !grepl("step", metric)) |> 
   mutate(metric = factor(metric, levels = c("walmsley_sleep", "walmsley_sed", "walmsley_light", "walmsley_mv"),
                          labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) %>%
   ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
-  facet_grid(. ~ metric) +
+  facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
   geom_line(linewidth = 1) +
   geom_ribbon(alpha = .2, linetype = 0) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
@@ -66,11 +67,12 @@ results %>%
         text =element_text(size = 14),
         strip.text = element_text(size = 12),
         panel.grid.minor = element_blank()) +
-  labs(x = "Age (years)", y = "Mean Time Spent per Day",
+  labs(x = "Age (years)", y = "Mean Time Spent per Day (hours)",
        title = "Smoothed survey weighted mean daily time in category by sex") +
-  scale_y_continuous(breaks=seq(0,1440, 60), labels = seq(0, 24, 1))+
+  scale_y_continuous(breaks=seq(0,1440, 30), labels = seq(0, 24, 0.5))+
   scale_x_continuous(breaks=seq(20,80,10)) 
 
+pa
 
 results %>%
   filter(grepl("willetts", metric) & !grepl("step|cycling|mixed", metric)) |> 
@@ -78,7 +80,7 @@ results %>%
                          labels = c("Sleep", "Sit/stand", "Walk", "Vehicle", "Other"))) %>%
   ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
-  facet_grid(. ~ metric) +
+  facet_wrap(. ~ metric, scales = "free_y") +
   geom_line(linewidth = 1) +
   geom_ribbon(alpha = .2, linetype = 0) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
@@ -94,12 +96,13 @@ results %>%
   scale_y_continuous(breaks=seq(0,1440, 60), labels = seq(0, 24, 1))+
   scale_x_continuous(breaks=seq(20,80,10))
 
-results %>%
+steps_mims = 
+  results %>%
   filter(metric == "steps" | metric == "nhanes_mims") |> 
   mutate(metric = factor(metric, levels =c("steps", "nhanes_mims"), labels = c("Steps", "MIMS"))) |> 
   ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
-  facet_grid(. ~ metric) +
+  facet_wrap(. ~ metric, scales = "free_y") +
   geom_line(linewidth = 1) +
   geom_ribbon(alpha = .2, linetype = 0) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
@@ -115,4 +118,8 @@ results %>%
   scale_y_continuous(breaks=seq(0, 20000, 1000), labels = seq(0, 200, 10))+
   scale_x_continuous(breaks=seq(20,80,10))
 
+
+png(here::here("figures", "means_by_sex.png"), width = 12, height = 8, units = "in", res = 350)
+pa / steps_mims + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+dev.off()
 

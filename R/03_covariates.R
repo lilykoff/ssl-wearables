@@ -32,8 +32,8 @@ if (!file.exists(here::here("data", "nhanes_flags.csv.xz"))) {
 covars = read_rds(here::here("data", "covariates_accel_mortality_df.rds")) 
 
 covars = covars |> 
-  mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 18, 30, 40, 50, 60, 70, 80, Inf), include.lowest = TRUE, right = FALSE))
-summary(covars$age_cat)
+  mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 18, 30, 40, 50, 60, 70, 80, Inf), include.lowest = TRUE, right = FALSE))
+summary(covars$cat_age)
 summaries = read_csv(here::here("results","nhanes_daily_summaries.csv.gz"),
                      col_types = cols(SEQN = col_character()))
 
@@ -57,4 +57,26 @@ joined_summ = valid_summarized |> full_join(covars, by = "SEQN") |>
 
 write_rds(joined, here::here("results", "daily_df_joined.rds"))
 write_rds(joined_summ, here::here("results", "subj_df_joined.rds"))
+
+subj_incl = 
+  joined_summ |> 
+  filter(n_valid_days >= 3, age_in_years_at_screening >= 18) |> 
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other")),
+         wt_4yr = full_sample_2_year_mec_exam_weight / 2,
+         wt_4yr_norm= wt_4yr / mean(wt_4yr),
+         cat_age = factor(cat_age, levels = c("[18,30)", "[30,40)", "[40,50)", 
+                                              "[50,60)", "[60,70)", "[70,80)", "[80,Inf]"),
+                          labels = c("[18,30)", "[30,40)", "[40,50)", 
+                                       "[50,60)", "[60,70)", "[70,80)", "80+")),
+         cat_bmi = factor(cat_bmi, levels = c("Underweight", "Normal", "Overweight", "Obese")))
+         
+                          
+
+write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
+
 
