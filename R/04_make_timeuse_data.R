@@ -2,7 +2,7 @@ library(tidyverse)
 library(survey)
 library(viridis)
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
-subj = read_rds(here::here("results", "subj_df_joined.rds"))
+# subj = read_rds(here::here("results", "subj_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 
 walmsley = read_csv(here::here("results", "nhanes_1440_walmsley.csv.gz"), col_types = cols(SEQN = col_character()))
