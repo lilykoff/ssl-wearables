@@ -111,42 +111,14 @@ p_steps =
 
 p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 
-plot(model_fit)
-plot(model_fit_steps)
+### manuscript figure 
+
+
+png(here::here("figures", "fosr_res.png"), width = 12, height = 8, units = "in", res = 350)
+p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+dev.off()
 
 ### try with light, sed, mvpa
-
-if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
-  mims_sl = read_rds(here::here("data", "mims_1440_valid_persub.rds")) |>
-    filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
-                         labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
-    mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("min"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
-  
-  mims_mat = mims_sl |>
-    dplyr::select(starts_with("min")) |>
-    as.matrix()
-  
-  mims_sl = mims_sl |> 
-    dplyr::select(-starts_with("min")) |>
-    mutate(y_mat = mims_mat)
-  
-  model_fit = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
-                              data = mims_sl,
-                              weights = weight,
-                              family = gaussian(),
-                              boot_type = "BRR",
-                              num_boots = 500,
-                              parallel = TRUE,
-                              nknots_min = 20,
-                              nknots_min_fpca = 35,
-                              n_cores = parallelly::availableCores() - 1,
-                              seed = 2213)
-  
-  write_rds(model_fit, here::here("results", "fosr_mims.rds"))
-} else model_fit = read_rds(here::here("results", "fosr_mims.rds"))
 
 
 if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
