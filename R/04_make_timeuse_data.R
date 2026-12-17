@@ -3,6 +3,8 @@ library(survey)
 library(viridis)
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_joined.rds"))
+subj = read_rds(here::here("results", "subj_df_include.rds"))
+
 walmsley = read_csv(here::here("results", "nhanes_1440_walmsley.csv.gz"), col_types = cols(SEQN = col_character()))
 willetts = read_csv(here::here("results", "nhanes_1440_willetts.csv.gz"), col_types = cols(SEQN = col_character()))
 
@@ -61,12 +63,14 @@ walmsley_small =
 
 walmsley_valid =
   walmsley_small |> 
-  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM))
+  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM)) |> 
+  filter(SEQN %in% subj_incl$SEQN)
 
 walmsley_valid_svy =
   walmsley_small |> 
   inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
-             by = join_by(SEQN, PAXDAYM))
+             by = join_by(SEQN, PAXDAYM)) |> 
+  filter(SEQN %in% subj_incl$SEQN)
 
 summary_min = 
   walmsley_valid |> 
@@ -185,12 +189,14 @@ willetts_small =
 # now remove nonvalid days 
 willetts_valid =
   willetts_small |> 
-  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM))
+  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM)) |> 
+  filter(SEQN %in% subj_incl$SEQN)
 
 willetts_valid_svy =
   willetts_small |> 
   inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
-             by = join_by(SEQN, PAXDAYM))
+             by = join_by(SEQN, PAXDAYM)) |> 
+  filter(SEQN %in% subj_incl$SEQN)
 
 summary_min = 
   willetts_valid |> 

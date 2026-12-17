@@ -1,6 +1,11 @@
 ### outcome: mean PA profile
 ### predictors: age, sex, BMI, race/ethnicity
-
+find_mode <- function(x) {
+  x = x[!is.na(x)]
+  u <- unique(x)
+  tab <- tabulate(match(x, u))
+  u[tab == max(tab)]
+}
 
 library(tidyverse)
 
@@ -59,7 +64,7 @@ wear_summary =
   bind_cols(non_zero_MIMS = mims_summary_vec) %>%
   bind_cols(wake_wear = wake_summary_vec) %>%
   mutate(include = non_flag_wear >= 1368 &
-           wake_wear >= 420 & non_zero_MIMS >= 420)
+           wake_wear >= 420)
 
 
 include_days =
@@ -118,18 +123,26 @@ mims_final =
 mims_persub =
   mims_final %>%
   group_by(SEQN) %>%
-  summarize(across(starts_with("min"), ~ mean(.x, na.rm = TRUE)), .groups = "drop")
+  summarize(n_valid_days = n(), 
+            across(starts_with("min"), ~ mean(.x, na.rm = TRUE)), .groups = "drop")
 
 steps_persub =
   steps_final %>%
   group_by(SEQN) %>%
-  summarize(across(starts_with("min"), ~ mean(.x, na.rm = TRUE)), .groups = "drop")
+  summarize(n_valid_days = n(), 
+            across(starts_with("min"), ~ mean(.x, na.rm = TRUE)), .groups = "drop")
 
 
 pa_df_persub =
   mims_persub %>% mutate(SEQN = as.character(SEQN)) %>%
   left_join(covars, by = "SEQN") %>%
   rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum) %>%
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other"))) |> 
   dplyr::select(
     SEQN,
     data_release_cycle,
@@ -139,16 +152,25 @@ pa_df_persub =
     age_in_years_at_screening,
     full_sample_2_year_interview_weight,
     full_sample_2_year_mec_exam_weight,
-    race_hispanic_origin,
+    # race_hispanic_origin,
     cat_bmi,
+    cat_race,
+    n_valid_days,
     starts_with("min_")
   )
+  
 
 
 steps_df_persub =
   steps_persub %>% mutate(SEQN = as.character(SEQN)) %>%
   left_join(covars, by = "SEQN") %>%
   rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum) %>%
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other"))) |> 
   dplyr::select(
     SEQN,
     data_release_cycle,
@@ -158,8 +180,10 @@ steps_df_persub =
     age_in_years_at_screening,
     full_sample_2_year_interview_weight,
     full_sample_2_year_mec_exam_weight,
-    race_hispanic_origin,
+    # race_hispanic_origin,
     cat_bmi,
+    cat_race,
+    n_valid_days,
     starts_with("min_")
   )
 
@@ -167,3 +191,162 @@ write_rds(pa_df_persub,
           here::here("data", "mims_1440_valid_persub.rds"))
 write_rds(steps_df_persub,
           here::here("data", "steps_1440_valid_persub.rds"))
+
+
+
+### walmsley -- same 
+### outcome: mean PA profile
+### predictors: age, sex, BMI, race/ethnicity
+
+
+
+walmsley = read_csv(here::here("results", "nhanes_1440_walmsley.csv.gz"))
+# make sure walmsley and wear in same order
+
+walmsley = walmsley |> right_join(wear |> dplyr::select(SEQN, PAXDAYM))
+walmsley_mat = walmsley |> dplyr::select(starts_with("min")) |> as.matrix()
+
+# replace w/ NA if nonwear 
+walmsley_mat[!wear_mat_lgl] <- NA_real_
+
+
+walmsley = walmsley |> dplyr::select(-starts_with("min")) |> 
+  bind_cols(walmsley_mat)
+
+walmsley_small =
+  walmsley %>%
+  right_join(include_days, by = c("SEQN", "PAXDAYM"))
+
+sleep = 
+  walmsley_small |> 
+  mutate(across(starts_with("min"), ~(.x == "sleep") * 1))
+sed = 
+  walmsley_small |> 
+  mutate(across(starts_with("min"), ~(.x == "sedentary") * 1))
+
+light = 
+  walmsley_small |> 
+  mutate(across(starts_with("min"), ~(.x == "light") * 1))
+
+mvpa = walmsley_small |> 
+  mutate(across(starts_with("min"), ~(.x == "moderate-vigorous") * 1))
+
+sed_hour = 
+  sed |> 
+  pivot_longer(cols = starts_with("min")) |> 
+  mutate(min = as.numeric(sub(".*min\\_", "", name)),
+         hour = floor((min-1)/ 60) + 1) |> 
+  group_by(hour, PAXDAYM, SEQN) |> 
+  summarize(value = sum(value, na.rm = TRUE), .groups = "drop") |> 
+  group_by(SEQN, hour) |> 
+  summarize(value = mean(value, na.rm = TRUE), .groups = "drop") |> 
+  pivot_wider(names_from = hour, values_from = value, names_prefix = "hour_")
+
+light_hour = 
+  light |> 
+  pivot_longer(cols = starts_with("min")) |> 
+  mutate(min = as.numeric(sub(".*min\\_", "", name)),
+         hour = floor((min-1)/ 60) + 1) |> 
+  group_by(hour, PAXDAYM, SEQN) |> 
+  summarize(value = sum(value, na.rm = TRUE), .groups = "drop") |> 
+  group_by(SEQN, hour) |> 
+  summarize(value = mean(value, na.rm = TRUE), .groups = "drop") |> 
+  pivot_wider(names_from = hour, values_from = value, names_prefix = "hour_")
+
+
+mvpa_hour = 
+  mvpa |> 
+  pivot_longer(cols = starts_with("min")) |> 
+  mutate(min = as.numeric(sub(".*min\\_", "", name)),
+         hour = floor((min-1)/ 60) + 1) |> 
+  group_by(hour, PAXDAYM, SEQN) |> 
+  summarize(value = sum(value, na.rm = TRUE), .groups = "drop") |> 
+  group_by(SEQN, hour) |> 
+  summarize(value = mean(value, na.rm = TRUE), .groups = "drop") |> 
+  pivot_wider(names_from = hour, values_from = value, names_prefix = "hour_")
+
+
+
+sed_persub =
+  sed_hour %>% mutate(SEQN = as.character(SEQN)) %>%
+  left_join(covars, by = "SEQN") %>%
+  rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum) %>%
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other"))) |> 
+  dplyr::select(
+    SEQN,
+    data_release_cycle,
+    psu,
+    strata,
+    gender,
+    age_in_years_at_screening,
+    full_sample_2_year_interview_weight,
+    full_sample_2_year_mec_exam_weight,
+    # race_hispanic_origin,
+    cat_bmi,
+    cat_race,
+    starts_with("hour_")
+  )
+
+
+
+light_persub =
+  light_hour %>% mutate(SEQN = as.character(SEQN)) %>%
+  left_join(covars, by = "SEQN") %>%
+  rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum) %>%
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other"))) |> 
+  dplyr::select(
+    SEQN,
+    data_release_cycle,
+    psu,
+    strata,
+    gender,
+    age_in_years_at_screening,
+    full_sample_2_year_interview_weight,
+    full_sample_2_year_mec_exam_weight,
+    # race_hispanic_origin,
+    cat_bmi,
+    cat_race,
+    starts_with("hour_")
+  )
+
+
+mvpa_persub =
+  mvpa_hour %>% mutate(SEQN = as.character(SEQN)) %>%
+  left_join(covars, by = "SEQN") %>%
+  rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum) %>%
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other"))) |> 
+  dplyr::select(
+    SEQN,
+    data_release_cycle,
+    psu,
+    strata,
+    gender,
+    age_in_years_at_screening,
+    full_sample_2_year_interview_weight,
+    full_sample_2_year_mec_exam_weight,
+    # race_hispanic_origin,
+    cat_bmi,
+    cat_race,
+    starts_with("hour_")
+  )
+
+
+write_rds(sed_persub, here::here("data", "sed_hour_valid_persub.rds"))
+write_rds(light_persub, here::here("data", "light_hour_valid_persub.rds"))
+write_rds(mvpa_persub, here::here("data", "mvpa_hour_valid_persub.rds"))
+

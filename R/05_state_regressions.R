@@ -3,18 +3,7 @@ library(lme4)
 library(estimatr)
 library(tidyverse)
 
-
-daily = read_rds(here::here("results", "daily_df_joined.rds"))
-subj = read_rds(here::here("results", "subj_df_joined.rds"))
-
-# filter to adults 
-subj = subj |> 
-  filter(n_valid_days >= 3, age_in_years_at_screening >= 18) |> 
-  mutate(wt_4yr = full_sample_2_year_mec_exam_weight / 2) |> 
-  mutate(willetts_other = willetts_mixed + willetts_cycling) 
-
-
-# need to reweight accel ?? 
+subj = read_rds(here::here("results", "subj_df_include.rds"))
 # adjust weights by # days contributed? 
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
@@ -71,8 +60,27 @@ results_lms_rate |>
   labs(title = "Sex difference in steps and MIMS per minute, by activity state ", 
        y = "Activity State", x = "Difference per minute: male minus female") +
   scale_x_continuous(breaks = seq(-10, 10, 1)) +
-  facet_wrap(cat ~ ., scales = "free_y", nrow = 2)
+  facet_wrap(cat ~ ., scales = "free_y", nrow = 2) +
+  scale_color_manual(values = c("#A50021", "#290AD8"), name = "Model", labels = c("MIMS", "Steps")) +
+  theme(legend.position = "bottom") +
+  theme_light() 
 
+  
 
-### inclue all days per person 
-# LMEM 
+results_lms_rate |> 
+  filter(term == "genderMale", cat == "Walmsley") |> 
+  mutate(outcome = factor(state, levels = c("sed", "light", "mv",
+                                            "sitstand", "vehicle", "mixed", "walk", "walking"),
+                          labels = c("Sedentary", "Light", "Moderate-vigorous", "Sit/stand", "Vehicle", "Mixed", "Walking", "Walking"))) |> 
+  ggplot(aes(y = outcome, color = type)) +
+  geom_point(aes(x = estimate), size = 3) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = .15, linewidth = 1) +
+  geom_vline(aes(xintercept = 0), linetype = "dashed") +
+  labs(title = "Sex difference in steps and MIMS per minute, by activity state ", 
+       y = "Activity State", x = "Difference per minute: male minus female") +
+  scale_x_continuous(breaks = seq(-10, 10, 1)) +
+  scale_color_manual(values = c("#A50021", "#290AD8"), name = "Variable", labels = c("MIMS", "Steps")) +
+  theme_light(base_size = 14) +
+  theme(legend.position = "none") +
+  facet_wrap(type~., scales = "free_x", nrow = 2)
+
