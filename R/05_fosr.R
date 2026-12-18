@@ -1,17 +1,29 @@
 library(tidyverse)
 library(svyfosr)
 library(patchwork)
-force = FALSE
+force = TRUE
 
 
 if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
   mims_sl = read_rds(here::here("data", "mims_1440_valid_persub.rds")) |>
     filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
+    mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
                          labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
     mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("min"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
+    dplyr::select(starts_with("min"), weight, cat_age, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
+    drop_na() |> 
+    mutate(cat_bmi = case_when(
+      cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+      cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+      .default = cat_bmi
+    ),
+    cat_age = 
+      case_when(
+        cat_age %in% c("[70,80)", "80+") ~ "70+",
+        .default = cat_age
+      ),
+    cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
   
   mims_mat = mims_sl |>
     dplyr::select(starts_with("min")) |>
@@ -21,7 +33,7 @@ if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
     dplyr::select(-starts_with("min")) |>
     mutate(y_mat = mims_mat)
   
-  model_fit = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
+  model_fit = svyfosr::svyfui(y_mat ~ gender + cat_age + cat_race + cat_bmi,
                               data = mims_sl,
                               weights = weight,
                               family = gaussian(),
@@ -40,11 +52,23 @@ if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
 if (!file.exists(here::here("results", "fosr_steps.rds")) || force ) {
   steps_sl = read_rds(here::here("data", "steps_1440_valid_persub.rds")) |>
     filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
+    mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
                          labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
     mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("min"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
+    dplyr::select(starts_with("min"), weight, cat_age, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
+    drop_na() |> 
+    mutate(cat_bmi = case_when(
+      cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+      cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+      .default = cat_bmi
+    ),
+    cat_age = 
+      case_when(
+        cat_age %in% c("[70,80)", "80+") ~ "70+",
+        .default = cat_age
+      ),
+    cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
   
   steps_mat = steps_sl |>
     dplyr::select(starts_with("min")) |>
@@ -54,7 +78,7 @@ if (!file.exists(here::here("results", "fosr_steps.rds")) || force ) {
     dplyr::select(-starts_with("min")) |>
     mutate(y_mat = steps_mat)
   
-  model_fit_steps = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
+  model_fit_steps = svyfosr::svyfui(y_mat ~ gender + cat_age + cat_race + cat_bmi,
                               data = steps_sl,
                               weights = weight,
                               family = gaussian(),
@@ -125,11 +149,23 @@ if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
   
   sed = read_rds(here::here("data", "sed_hour_valid_persub.rds")) |>
     filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
+    mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
                          labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
     mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("hour"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
+    dplyr::select(starts_with("hour"), weight, cat_age, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
+    drop_na() |> 
+    mutate(cat_bmi = case_when(
+      cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+      cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+      .default = cat_bmi
+    ),
+    cat_age = 
+      case_when(
+        cat_age %in% c("[70,80)", "80+") ~ "70+",
+        .default = cat_age
+      ),
+    cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
   
   
   sed_mat = sed |>
@@ -140,7 +176,7 @@ if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
     dplyr::select(-starts_with("hour")) |>
     mutate(y_mat = sed_mat)
   
-  model_fit_sed = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
+  model_fit_sed = svyfosr::svyfui(y_mat ~ gender + cat_age + cat_race + cat_bmi,
                                     data = sed,
                                     weights = weight,
                                     family = gaussian(),
@@ -160,11 +196,23 @@ if (!file.exists(here::here("results", "fosr_light.rds")) || force ) {
   
   light = read_rds(here::here("data", "light_hour_valid_persub.rds")) |>
     filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
+    mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
                          labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
     mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("hour"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
+    dplyr::select(starts_with("hour"), weight, cat_age, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
+    drop_na() |> 
+    mutate(cat_bmi = case_when(
+      cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+      cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+      .default = cat_bmi
+    ),
+    cat_age = 
+      case_when(
+        cat_age %in% c("[70,80)", "80+") ~ "70+",
+        .default = cat_age
+      ),
+    cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
   
   
   light_mat = light |>
@@ -175,7 +223,7 @@ if (!file.exists(here::here("results", "fosr_light.rds")) || force ) {
     dplyr::select(-starts_with("hour")) |>
     mutate(y_mat = light_mat)
   
-  model_fit_light = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
+  model_fit_light = svyfosr::svyfui(y_mat ~ gender + cat_age + cat_race + cat_bmi,
                                   data = light,
                                   weights = weight,
                                   family = gaussian(),
@@ -194,11 +242,23 @@ if (!file.exists(here::here("results", "fosr_mvpa.rds")) || force ) {
   
   mvpa = read_rds(here::here("data", "mvpa_hour_valid_persub.rds")) |>
     filter(age_in_years_at_screening >= 18) |> 
-    mutate(age_cat = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
+    mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 17, 29, 39, 49, 59, 69, Inf),
                          labels = c("<18", "18-29", "30-39", "40-49", "50-59", "60-69", "70+"))) |> 
     mutate(weight = full_sample_2_year_mec_exam_weight / 2) |> 
-    dplyr::select(starts_with("hour"), weight, age_cat, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
-    drop_na()
+    dplyr::select(starts_with("hour"), weight, cat_age, SEQN, cat_bmi, strata, psu, cat_race, gender) |> 
+    drop_na() |> 
+    mutate(cat_bmi = case_when(
+      cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+      cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+      .default = cat_bmi
+    ),
+    cat_age = 
+      case_when(
+        cat_age %in% c("[70,80)", "80+") ~ "70+",
+        .default = cat_age
+      ),
+    cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
   
   
   mvpa_mat = mvpa |>
@@ -209,7 +269,7 @@ if (!file.exists(here::here("results", "fosr_mvpa.rds")) || force ) {
     dplyr::select(-starts_with("hour")) |>
     mutate(y_mat = mvpa_mat)
   
-  model_fit_mvpa = svyfosr::svyfui(y_mat ~ gender + age_cat + cat_race + cat_bmi,
+  model_fit_mvpa = svyfosr::svyfui(y_mat ~ gender + cat_age + cat_race + cat_bmi,
                                   data = mvpa,
                                   weights = weight,
                                   family = gaussian(),

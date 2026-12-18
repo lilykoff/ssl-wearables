@@ -20,13 +20,12 @@ svy_df |>
 svy_df |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              walmsley_sed, walmsley_sleep, walmsley_light, walmsley_mv, 
-                             steps, cat_age,
+                             steps, cat_age, nhanes_mims,
                              race_hispanic_origin, cat_bmi),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})")) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE) |> 
   kableExtra::kable_styling(latex_options = c("hold_position")) 
-  add_header_above(c("Observation" = 2, "Solar" = 2, "Weather" = 2))
 
 
 
