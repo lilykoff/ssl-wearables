@@ -134,11 +134,44 @@ p_steps =
 
 p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 
-### manuscript figure 
+## show intercepts 
 
+p_mims_int =
+  mims_coef |> 
+  filter(var_name == "(Intercept)") |> 
+  ggplot(aes(x = l, y = beta_hat)) +
+  geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+  geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+  geom_line(linewidth = 1.1) +
+  theme_light() +
+  scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  labs(x = "Time of Day", y = "MIMS per Minute", title = "Daily MIMS: Functional Intercept",
+       subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
+  # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
+  geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+  scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                    name = "Confidence Band Type")  +
+  theme(legend.position = "bottom")
 
-png(here::here("figures", "fosr_res.png"), width = 12, height = 8, units = "in", res = 350)
-p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+p_steps_int = 
+  steps_coef |> 
+  filter(var_name == "(Intercept)") |> 
+  ggplot(aes(x = l, y = beta_hat)) +
+  geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+  geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+  geom_line(linewidth = 1.1) +
+  theme_light() +
+  scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept",
+       subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
+  # scale_y_continuous(breaks = seq(-2, 10, .5)) +
+  geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+  scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                    name = "Confidence Band Type")  +
+  theme(legend.position = "bottom")
+
+png(here::here("figures", "fosr_res.png"), width = 12, height = 10, units = "in", res = 350)
+p_mims + p_steps + p_mims_int + p_steps_int + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
 
 ## supplement fig 
