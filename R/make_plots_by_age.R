@@ -123,3 +123,40 @@ png(here::here("figures", "means_by_sex.png"), width = 12, height = 8, units = "
 pa / steps_mims + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 dev.off()
 
+
+
+library(ggridges)
+p1 = 
+  subj |> 
+  pivot_longer(cols = contains("walmsley")) |> 
+  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
+  select(name, value, cat_age, gender) |> 
+  mutate(name = factor(name, levels = c("walmsley_sleep", "walmsley_sed", "walmsley_light", "walmsley_mv"),
+                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
+  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
+  facet_wrap(.~name, nrow = 1, scales = "free_x") +
+  geom_density_ridges(alpha = .75) +
+  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  theme_light() +
+  theme(legend.position = "bottom") +
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
+  labs(title = "Unweighted Distributions of Time per Day by Age and Sex", y = "Age")
+
+p2 = subj |> 
+  pivot_longer(cols = c("nhanes_mims", "steps"), names_to = "metric") |> 
+  select(metric, value, cat_age, gender) |> 
+  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims"), labels = c("Steps", "MIMS"))) |> 
+  ggplot(aes(x = value/1000, y= cat_age, fill = gender, color = gender)) +
+  facet_wrap(.~metric, nrow = 1, scales = "free_x") +
+  geom_density_ridges(alpha = .75) +
+  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  theme_light() +
+  theme(legend.position = "bottom") +
+  # scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
+  labs(title = "Unweighted Distributions of Time per Day by Age and Sex", y= "Age", x = "Daily Value (x1000)")
+
+png(here::here("figures", "dists_by_sex.png"), width = 12, height = 8, units = "in", res = 350)
+p1 / p2 + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+dev.off()

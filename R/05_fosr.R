@@ -164,7 +164,7 @@ p_steps_int =
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept",
        subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
-  # scale_y_continuous(breaks = seq(-2, 10, .5)) +
+  scale_y_continuous(breaks = seq(-2, 12, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                     name = "Confidence Band Type")  +
@@ -213,14 +213,14 @@ p_steps =
     scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
     labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
          subtitle = "Controlling for age, BMI, and race/ethnicity") +
-    # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
+    scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
     geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
     scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                       name = "Confidence Band Type")  +
     theme(legend.position = "bottom")
 
 png(here::here("figures", "fosr_res_supp.png"), width = 16, height = 12, units = "in", res = 350)
-p_steps / p_mims + plot_layout(guides = "collect", axes = "collect") & theme(legend.position = "bottom")
+p_steps / p_mims + plot_layout(guides = "collect", axes = "collect") +plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
 
 ### try with light, sed, mvpa -- exploratory, prob won't include
