@@ -1,7 +1,7 @@
 library(tidyverse)
 library(svyfosr)
 library(patchwork)
-force = TRUE
+force = FALSE
 
 
 if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
@@ -109,7 +109,7 @@ p_mims =
   theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
-       subtitle = "Controlling for age, BMI, race/ethnicity") +
+       subtitle = "Controlling for age, BMI, and race/ethnicity") +
   scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -126,7 +126,7 @@ p_steps =
   theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
-       subtitle = "Controlling for age, BMI, race/ethnicity") +
+       subtitle = "Controlling for age, BMI, and race/ethnicity") +
   scale_y_continuous(breaks = seq(-2, 10, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -142,7 +142,7 @@ png(here::here("figures", "fosr_res.png"), width = 12, height = 8, units = "in",
 p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 dev.off()
 
-### try with light, sed, mvpa
+### try with light, sed, mvpa -- exploratory, prob won't include
 
 
 if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
