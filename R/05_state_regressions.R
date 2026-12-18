@@ -2,12 +2,49 @@ library(MASS)
 library(lme4)
 library(estimatr)
 library(tidyverse)
-
-subj = read_rds(here::here("results", "subj_df_include.rds"))
+library(survey)
+subj = read_rds(here::here("results", "subj_df_include.rds")) |> 
+  mutate(cat_bmi = case_when(
+    cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+    cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+    .default = cat_bmi
+  ),
+  cat_age = 
+    case_when(
+      cat_age %in% c("[70,80)", "80+") ~ "70+",
+      .default = cat_age
+    ),
+  cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
 # adjust weights by # days contributed? 
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)     
+
+m1 = svyglm(steps ~ gender * (walmsley_sed + walmsley_light + walmsley_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
+            family = gaussian())
+
+
+
+summary(m1)
+
+m2 = svyglm(nhanes_mims ~ gender * (walmsley_sed + walmsley_light + walmsley_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
+            family = gaussian())
+
+
+
+summary(m2)
+
+stargazer::stargazer(m2, m1, ci = TRUE, single.row = TRUE, digits = 0, font.size = "small",
+                     covariate.labels = c("Male", "Sedentary (min/day)", 
+                                          "Light (min/day)", "MVPA (min/day)",
+                                          "Age 30-39", "Age 40-49", 
+                                          "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese",  
+                                          "Non-Hispanic Black", "Hispanic", "Other race", "Male:Sedentary",
+                                          "Male:Light", "Male:MVPA"))
+
+
+#### old 
+
 
 run_svylm = function(outcome_var = "steps_sed", pred_var = "walmsley_sed", df = svy_df, rate = FALSE) {
   if (!rate) {
