@@ -98,7 +98,6 @@ mims_coef = model_fit$tidy_df
 steps_coef = model_fit_steps$tidy_df
 # paletteer_d("colorBlindness::Blue2DarkRed12Steps")
 
-
 p_mims =
   mims_coef |> 
   filter(var_name == "genderMale") |> 
@@ -140,6 +139,55 @@ p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bo
 
 png(here::here("figures", "fosr_res.png"), width = 12, height = 8, units = "in", res = 350)
 p_steps + p_mims + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+dev.off()
+
+## supplement fig 
+p_mims =
+  mims_coef |> 
+  filter(var_name != "(Intercept)") |>
+  mutate(var_name = factor(var_name, levels = c("cat_age30-39", "cat_age40-49", "cat_age50-59","cat_age60-69", "cat_age70+",
+                                                  "cat_raceNH Black", "cat_raceHispanic","cat_raceOther", "cat_bmiOverweight/Obese", "genderMale"),,
+                             labels = c("Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age 70+", 
+                                        "Non-Hispanic Black", "Hispanic", "Other race", "Overweight/obese BMI", "Male"))) |> 
+  ggplot(aes(x = l, y = beta_hat)) +
+  geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+  geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+  geom_line(linewidth = 1.1) +
+  facet_wrap(.~var_name, nrow = 2) +
+  theme_light() +
+  scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
+  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
+       subtitle = "Controlling for age, BMI, and race/ethnicity") +
+  # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
+  geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+  scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                    name = "Confidence Band Type")  +
+  theme(legend.position = "bottom")
+  
+p_steps =
+  steps_coef |> 
+    filter(var_name != "(Intercept)") |>
+    mutate(var_name = factor(var_name, levels = c("cat_age30-39", "cat_age40-49", "cat_age50-59","cat_age60-69", "cat_age70+",
+                                                  "cat_raceNH Black", "cat_raceHispanic","cat_raceOther", "cat_bmiOverweight/Obese", "genderMale"),,
+                             labels = c("Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age 70+", 
+                                        "Non-Hispanic Black", "Hispanic", "Other race", "Overweight/obese BMI", "Male"))) |> 
+    ggplot(aes(x = l, y = beta_hat)) +
+    geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+    geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+    geom_line(linewidth = 1.1) +
+    facet_wrap(.~var_name, nrow = 2) +
+    theme_light() +
+    scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
+    labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
+         subtitle = "Controlling for age, BMI, and race/ethnicity") +
+    # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
+    geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+    scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                      name = "Confidence Band Type")  +
+    theme(legend.position = "bottom")
+
+png(here::here("figures", "fosr_res_supp.png"), width = 16, height = 12, units = "in", res = 350)
+p_steps / p_mims + plot_layout(guides = "collect", axes = "collect") & theme(legend.position = "bottom")
 dev.off()
 
 ### try with light, sed, mvpa -- exploratory, prob won't include
