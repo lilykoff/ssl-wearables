@@ -59,5 +59,8 @@ Rnosave R/01_nhanes_join.R -J NH_JOIN --array=1-199 --mem=15G -o eofiles/%x_%A_%
 Rnosave R/01b_nhanes_actinet_join.R -J NH_AJ --array=1-199 --mem=15G -o eofiles/%x_%A_%a.out -e eofiles/%x_%A_%a.err --partition=standard
 
 Rnosave R/02_make_1440.R -J MAKE_1440 --mem=100G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
+Rnosave R/02_make_1440_actinet.R -J MAKEA_1440 --mem=100G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
+
+
 
 Rnosave R/02_get_daily_summaries.R -J MAKE_SUMM --mem=150G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
