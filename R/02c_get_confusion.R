@@ -20,6 +20,7 @@ f = joined_files[1]
 
 get_confusion = function(f) {
   # first remove flags and nonwear 
+ try({
   temp = read_csv(f) %>% 
     select(SEQN, minute, PAXDAYM, PAXMTSM, PAXFLGSM, PAXPREDM, contains("steps"), 
            actinet_min) %>% 
@@ -30,11 +31,18 @@ get_confusion = function(f) {
   with(temp, table(actinet_min, PAXPREDM)) %>% 
     as_tibble() |> 
     mutate(SEQN = temp$SEQN[1])
+ })
 }
 
 get_confusion(joined_files[1])
 plan(multisession, workers = parallelly::availableCores() - 1)
-summary_df = future_map_dfr(.x = joined_files, .f = get_confusion) %>% 
+
+summary_df = future_map(.x = joined_files, .f = get_confusion) 
+
+summary_df = 
+  purrr::keep(summary_df, ~is.data.frame(.x)) %>% 
+  bind_rows() %>% 
   mutate(SEQN = as.character(SEQN))
+
 
 write_csv(summary_df, here::here("results", "nhanes_actinet_confusion.csv.gz"))
