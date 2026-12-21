@@ -241,7 +241,6 @@ bind_rows(t1, t2) |>
 ####### sensitivity analysis 
 
 subj = read_rds(here::here("results", "subj_df_include_sens.rds"))
-
 df_temp =
   subj |> 
   mutate(cat_bmi = case_when(

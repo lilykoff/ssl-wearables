@@ -37,6 +37,7 @@ summary(covars$cat_age)
 summaries = read_csv(here::here("results","nhanes_daily_summaries_actinet.csv.gz"),
                      col_types = cols(SEQN = col_character()))
 
+
 valid = summaries |> 
   filter(nhanes_wear >= 1368) |> 
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))

@@ -25,7 +25,8 @@ get_daily_summary = function(f) {
            actinet_min) %>% 
     mutate(across(c(contains("actinet"), contains("steps"), PAXPREDM), ~if_else(!is.na(PAXFLGSM), NA, .x)),
            across(c(contains("actinet"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x))) |> 
-    mutate(actinet_min_cons = if_else(PAXPREDM == 2, "sleep", actinet_min))
+    mutate(actinet_min_cons = if_else(PAXPREDM == 2, "sleep", actinet_min)) |> 
+    mutate(PAXMTSM = if_else(PAXMTSM < 0, NA_real_, PAXMTSM))
   
   temp %>% 
     group_by(SEQN, PAXDAYM) %>% 
@@ -54,6 +55,7 @@ get_daily_summary = function(f) {
               mims_sed = sum(PAXMTSM[actinet_min == "sed"]),
               mims_light = sum(PAXMTSM[actinet_min =="light"]),
               mims_mv = sum(PAXMTSM[actinet_min == "mv"]),
+              nonzero_mims = sum(PAXMTSM > 0, na.rm = TRUE),
               .groups = "drop") 
 }
 
