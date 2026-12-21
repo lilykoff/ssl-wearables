@@ -57,4 +57,4 @@ summary_df =
   bind_rows() %>% 
   mutate(SEQN = as.character(SEQN))
 
-write_csv(summary_df, here::here("results", "nhanes_actinet_confusion.csv.gz"))
+write_csv(summary_df, here::here("results", "nhanes_walmsley_confusion.csv.gz"))
