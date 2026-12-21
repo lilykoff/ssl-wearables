@@ -59,8 +59,7 @@ get_daily_summary = function(f) {
 
 get_daily_summary(joined_files[1])
 plan(multisession, workers = parallelly::availableCores() - 1)
-summary_df = future_map_dfr(.x = joined_files, .f = get_daily_summary) %>% 
-  rename(SEQN = seqn) %>% 
+summary_df = future_map_dfr(.x = joined_files, .f = get_daily_summary) %>%
   mutate(SEQN = as.character(SEQN))
 
 write_csv(summary_df, here::here("results", "nhanes_daily_summaries_actinet.csv.gz"))
