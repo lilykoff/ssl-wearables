@@ -20,14 +20,46 @@ subj = read_rds(here::here("results", "subj_df_include.rds")) |>
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)     
 
-m1 = svyglm(steps ~ gender * (walmsley_sed + walmsley_light + walmsley_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
+m1 = svyglm(steps ~ gender * (actinet_sed + actinet_light + actinet_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
             family = gaussian())
 
 
 
 summary(m1)
 
-m2 = svyglm(nhanes_mims ~ gender * (walmsley_sed + walmsley_light + walmsley_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
+m2 = svyglm(nhanes_mims ~ gender * (actinet_sed + actinet_light + actinet_mv) + cat_age + cat_bmi + cat_race, design = svy_df,
+            family = gaussian())
+
+
+
+summary(m2)
+
+stargazer::stargazer(m2, m1, ci = TRUE, single.row = TRUE, digits = 0, font.size = "small",
+                     covariate.labels = c("Male", "Sedentary (min/day)", 
+                                          "Light (min/day)", "MVPA (min/day)",
+                                          "Age 30-39", "Age 40-49", 
+                                          "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese",  
+                                          "Non-Hispanic Black", "Hispanic", "Other race", "Male:Sedentary",
+                                          "Male:Light", "Male:MVPA"))
+
+# center covariates for interpretability (doesn't make sense to have zero time in range) 
+subj = subj |> 
+  mutate(light_cent = actinet_light - weighted.mean(actinet_light, na.rm = TRUE, weights = wt_4yr_norm),
+         sed_cent = actinet_sed - weighted.mean(actinet_sed, na.rm = TRUE, weights = wt_4yr_norm),
+         mv_cent = actinet_mv - weighted.mean(actinet_mv, na.rm = TRUE, weights = wt_4yr_norm))
+# adjust weights by # days contributed? 
+
+svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                   weights=~wt_4yr, nest=TRUE)     
+
+m1 = svyglm(steps ~ gender * (sed_cent + light_cent + mv_cent) + cat_age + cat_bmi + cat_race, design = svy_df,
+            family = gaussian())
+
+
+
+summary(m1)
+
+m2 = svyglm(nhanes_mims ~ gender * (sed_cent + light_cent + mv_cent) + cat_age + cat_bmi + cat_race, design = svy_df,
             family = gaussian())
 
 
@@ -43,19 +75,27 @@ stargazer::stargazer(m2, m1, ci = TRUE, single.row = TRUE, digits = 0, font.size
                                           "Male:Light", "Male:MVPA"))
 
 
-#### old 
+## look at how many MIMS each group accumulates during sedentary, light, MVPA 
+mod = svyglm(mims_sed ~ gender + cat_age + cat_bmi + cat_race + nhanes_mims, design = svy_df, family = "gaussian")
+broom::tidy(mod)
+
+mod = svyglm(mims_light ~ gender + cat_age + cat_bmi + cat_race + nhanes_mims, design = svy_df, family = "gaussian")
+broom::tidy(mod)
+
+mod = svyglm(mims_mv ~ gender + cat_age + cat_bmi + cat_race + nhanes_mims, design = svy_df, family = "gaussian")
+broom::tidy(mod)
 
 
-run_svylm = function(outcome_var = "steps_sed", pred_var = "walmsley_sed", df = svy_df, rate = FALSE) {
+run_svylm = function(outcome_var = "steps_sed", pred_var = "actinet_sed", df = svy_df, rate = FALSE) {
   if (!rate) {
-    form = as.formula(paste0(outcome_var, "~", paste(c(pred_var, "age_in_years_at_screening", "body_mass_index_kg_m_2", "gender"), collapse = "+")))
+    form = as.formula(paste0(outcome_var, "~", paste(c(pred_var, "cat_age", "cat_bmi", "cat_race", "gender"), collapse = "+")))
     model = svyglm(formula = form, design = df, family = "gaussian")
     broom::tidy(model, conf.int = TRUE) |> 
       mutate(outcome = outcome_var,
              predictor = pred_var)
   } else {
     df$variables$rate = df$variables[[outcome_var]] / df$variables[[pred_var]]
-    form = as.formula(paste0("rate~", paste(c("age_in_years_at_screening", "body_mass_index_kg_m_2", "gender"), collapse = "+")))
+    form = as.formula(paste0("rate~", paste(c("cat_age", "cat_bmi", "cat_race", "gender"), collapse = "+")))
     model = svyglm(formula = form, design = df, family = "gaussian")
     broom::tidy(model, conf.int = TRUE) |> 
       mutate(outcome = paste0(outcome_var, "_rate"),
@@ -65,17 +105,14 @@ run_svylm = function(outcome_var = "steps_sed", pred_var = "walmsley_sed", df = 
 
 ovs_walms = c(paste0("steps_", c("sed", "light", "mv")),
               paste0("mims_", c("sed", "light", "mv")))
-preds_walms = rep(c(paste0("walmsley_", c("sed", "light", "mv"))), 2)
-
-ovs_will = c(paste0("steps_", c("mixed", "sitstand", "vehicle", "walking")),
-             paste0("mims_", c("mixed", "sitstand", "vehicle", "walk")))
-preds_will = rep(c(paste0("willetts_", c("mixed", "sitstand", "vehicle", "walk"))), 2)
+preds_walms = rep(c(paste0("actinet_", c("sed", "light", "mv"))), 2)
 
 
-results_lms = map2_dfr(.x = c(ovs_walms, ovs_will), .y = c(preds_walms, preds_will),
+
+results_lms = map2_dfr(.x = ovs_walms, .y = preds_walms,
                        df = svy_df, rate = FALSE,
                        .f = run_svylm)
-results_lms_rate = map2_dfr(.x = c(ovs_walms, ovs_will), .y = c(preds_walms, preds_will),
+results_lms_rate = map2_dfr(.x = ovs_walms, .y = preds_walms,
                             df = svy_df, rate = TRUE,
                             .f = run_svylm)
 results_lms_rate = 
@@ -120,4 +157,5 @@ results_lms_rate |>
   theme_light(base_size = 14) +
   theme(legend.position = "none") +
   facet_wrap(type~., scales = "free_x", nrow = 2)
+
 

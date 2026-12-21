@@ -34,29 +34,49 @@ covars = read_rds(here::here("data", "covariates_accel_mortality_df.rds"))
 covars = covars |> 
   mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 18, 30, 40, 50, 60, 70, 80, Inf), include.lowest = TRUE, right = FALSE))
 summary(covars$cat_age)
-summaries = read_csv(here::here("results","nhanes_daily_summaries.csv.gz"),
+summaries = read_csv(here::here("results","nhanes_daily_summaries_actinet.csv.gz"),
                      col_types = cols(SEQN = col_character()))
 
 valid = summaries |> 
   filter(nhanes_wear >= 1368) |> 
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
 
-valid_summarized = 
+valid_actinet = 
   valid |> 
+  select(-contains("v2"))
+
+valid_actinet_intersect = 
+  valid |> 
+  select(SEQN, PAXDAYM, contains("v2"), contains("nhanes"), contains("mims"), steps) |> 
+  rename_with(.cols = contains("v2"), ~sub("v2.*", "", .x))
+
+valid_summarized = 
+  valid_actinet |> 
   group_by(SEQN) |> 
   summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
             n_valid_days = n(),
             .groups = "drop") |> 
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
-                   
 
-joined = valid |> full_join(covars, by = "SEQN") |> 
+valid_summarized_intersect = 
+  valid_actinet_intersect |> 
+  group_by(SEQN) |> 
+  summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
+            n_valid_days = n(),
+            .groups = "drop") |> 
+  mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
+
+
+
+joined = valid_actinet |> full_join(covars, by = "SEQN") |> 
   dplyr::select(-contains("peak"))
+
 joined_summ = valid_summarized |> full_join(covars, by = "SEQN") |> 
   dplyr::select(-contains("peak"))
 
 write_rds(joined, here::here("results", "daily_df_joined.rds"))
 write_rds(joined_summ, here::here("results", "subj_df_joined.rds"))
+
 
 subj_incl = 
   joined_summ |> 
@@ -72,11 +92,42 @@ subj_incl =
          cat_age = factor(cat_age, levels = c("[18,30)", "[30,40)", "[40,50)", 
                                               "[50,60)", "[60,70)", "[70,80)", "[80,Inf]"),
                           labels = c("[18,30)", "[30,40)", "[40,50)", 
-                                       "[50,60)", "[60,70)", "[70,80)", "80+")),
+                                     "[50,60)", "[60,70)", "[70,80)", "80+")),
          cat_bmi = factor(cat_bmi, levels = c("Underweight", "Normal", "Overweight", "Obese")))
-         
-                          
+
+
 
 write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
 
+## sensitivity 
 
+joined = valid_actinet_intersect |> full_join(covars, by = "SEQN") |> 
+  dplyr::select(-contains("peak"))
+
+joined_summ = valid_summarized_intersect |> full_join(covars, by = "SEQN") |> 
+  dplyr::select(-contains("peak"))
+
+write_rds(joined, here::here("results", "daily_df_joined_sens.rds"))
+write_rds(joined_summ, here::here("results", "subj_df_joined_sens.rds"))
+
+
+subj_incl = 
+  joined_summ |> 
+  filter(n_valid_days >= 3, age_in_years_at_screening >= 18) |> 
+  mutate(cat_race =
+           case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                     race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                     race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                     .default = "Other"),
+         cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other")),
+         wt_4yr = full_sample_2_year_mec_exam_weight / 2,
+         wt_4yr_norm= wt_4yr / mean(wt_4yr),
+         cat_age = factor(cat_age, levels = c("[18,30)", "[30,40)", "[40,50)", 
+                                              "[50,60)", "[60,70)", "[70,80)", "[80,Inf]"),
+                          labels = c("[18,30)", "[30,40)", "[40,50)", 
+                                     "[50,60)", "[60,70)", "[70,80)", "80+")),
+         cat_bmi = factor(cat_bmi, levels = c("Underweight", "Normal", "Overweight", "Obese")))
+
+
+
+write_rds(subj_incl, here::here("results", "subj_df_include_sens.rds"))

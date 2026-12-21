@@ -63,8 +63,7 @@ wear_summary =
   bind_cols(non_flag_wear = wear_summary_vec) %>%
   bind_cols(non_zero_MIMS = mims_summary_vec) %>%
   bind_cols(wake_wear = wake_summary_vec) %>%
-  mutate(include = non_flag_wear >= 1368 &
-           wake_wear >= 420)
+  mutate(include = non_flag_wear >= 1368)
 
 
 include_days =
@@ -200,7 +199,7 @@ write_rds(steps_df_persub,
 
 
 
-walmsley = read_csv(here::here("results", "nhanes_1440_walmsley.csv.gz"))
+walmsley = read_csv(here::here("results", "nhanes_1440_actinet.csv.gz"))
 # make sure walmsley and wear in same order
 
 walmsley = walmsley |> right_join(wear |> dplyr::select(SEQN, PAXDAYM))

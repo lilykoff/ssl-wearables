@@ -62,7 +62,12 @@ Rnosave R/02_make_1440.R -J MAKE_1440 --mem=100G --nodes=1 --ntasks=1 --cpus-per
 Rnosave R/02b_make_1440_actinet.R -J MAKEA_1440 --mem=100G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 Rnosave R/02c_get_confusion.R -J MAKE_CONF --mem=120G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 Rnosave R/02c_get_confusion_walms.R -J MAKE_CONFW --mem=120G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
-
+Rnosave R/02c_get_confusion_v2.R -J MAKE_CONFV2 --mem=120G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 
 Rnosave R/02_get_daily_summaries.R -J MAKE_SUMM --mem=150G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 Rnosave R/02b_get_daily_summaries_actinet.R -J MAKE_SUMM_ACTI --mem=150G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
+
+
+
+
+
