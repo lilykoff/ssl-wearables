@@ -31,25 +31,30 @@ if (!file.exists(here::here("data", "nhanes_flags.csv.xz"))) {
 
 covars = read_rds(here::here("data", "covariates_accel_mortality_df.rds")) 
 
+covars = 
+  covars |> 
+  select(SEQN, data_release_cycle, gender, age_in_years_at_screening, race_hispanic_origin,
+         full_sample_2_year_mec_exam_weight, cat_bmi,
+         contains("stratum"), contains("psu"), standing_height_cm)
+
 covars = covars |> 
   mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 18, 30, 40, 50, 60, 70, 80, Inf), include.lowest = TRUE, right = FALSE))
 summary(covars$cat_age)
+
 summaries = read_csv(here::here("results","nhanes_daily_summaries_actinet.csv.gz"),
                      col_types = cols(SEQN = col_character()))
 
 
 valid = summaries |> 
-  filter(nhanes_wear >= 1368) |> 
+  filter(nhanes_wear >= 1368 & nonzero_mims >= 420 & nhanes_wake >= 420) |> 
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
+
+## save "include days df" 
 
 valid_actinet = 
   valid |> 
   select(-contains("v2"))
 
-valid_actinet_intersect = 
-  valid |> 
-  select(SEQN, PAXDAYM, contains("v2"), contains("nhanes"), contains("mims"), steps) |> 
-  rename_with(.cols = contains("v2"), ~sub("v2.*", "", .x))
 
 valid_summarized = 
   valid_actinet |> 
@@ -59,18 +64,9 @@ valid_summarized =
             .groups = "drop") |> 
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
 
-valid_summarized_intersect = 
-  valid_actinet_intersect |> 
-  group_by(SEQN) |> 
-  summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
-            n_valid_days = n(),
-            .groups = "drop") |> 
-  mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
 
 
-
-joined = valid_actinet |> full_join(covars, by = "SEQN") |> 
-  dplyr::select(-contains("peak"))
+joined = valid_actinet |> full_join(covars, by = "SEQN") 
 
 joined_summ = valid_summarized |> full_join(covars, by = "SEQN") |> 
   dplyr::select(-contains("peak"))
@@ -101,6 +97,20 @@ subj_incl =
 write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
 
 ## sensitivity 
+
+valid_actinet_intersect = 
+  valid |> 
+  select(SEQN, PAXDAYM, contains("v2"), contains("nhanes"), contains("mims"), steps) |> 
+  rename_with(.cols = contains("v2"), ~sub("v2.*", "", .x))
+valid_summarized_intersect = 
+  valid_actinet_intersect |> 
+  group_by(SEQN) |> 
+  summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
+            n_valid_days = n(),
+            .groups = "drop") |> 
+  mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
+
+
 
 joined = valid_actinet_intersect |> full_join(covars, by = "SEQN") |> 
   dplyr::select(-contains("peak"))
