@@ -154,7 +154,7 @@ stargazer::stargazer(m4, m5, m6, m1, m2, m3, single.row = TRUE, digits = 1, repo
                                           "Non-Hispanic Black", "Hispanic", "Other race", "Total MIMS",
                                           "Total Steps"))
 
-### sensitivity
+### modified actinet -- report this! 
 df_temp = 
   subj_sens |> 
   mutate(sed_rate_steps = steps_sed / actinet_sed,

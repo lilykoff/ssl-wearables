@@ -235,8 +235,8 @@ summary(twofold_steps_sens)
 
 
 
-
-t1 = overall_table(twofold_steps) |> 
+## primary result - use modified actinet
+t1 = overall_table(twofold_steps_sens) |> 
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
   filter(!term %in% c("unexplained_a", "unexplained_b")) |> 
   mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
@@ -244,7 +244,7 @@ t1 = overall_table(twofold_steps) |>
   mutate(type = "Steps")
 rownames(t1) <- NULL
 
-t2 = overall_table(twofold_mims) |> 
+t2 = overall_table(twofold_mims_sens) |> 
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
   filter(!term %in% c("unexplained_a", "unexplained_b")) |> 
   mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
@@ -312,7 +312,7 @@ p
 p_sens
 
 png(here::here("figures", "twofold_decomp.png"), width = 12, height = 8, units = "in", res = 350)
-p
+p_sens
 dev.off()
 
 ##### 
@@ -324,11 +324,11 @@ summary(threefold_mims)
 summary(threefold_mims_sens)
 
 df_plt =
-  coef(threefold_steps, ci = TRUE) |> 
+  coef(threefold_steps_sens, ci = TRUE) |> 
   as_tibble() |> 
   janitor::clean_names() |> 
   mutate(var = "Steps") |> 
-  bind_rows(coef(threefold_mims, ci = TRUE) |> 
+  bind_rows(coef(threefold_mims_sens, ci = TRUE) |> 
               as_tibble() |> 
               janitor::clean_names() |> 
               mutate(var = "MIMS"))
@@ -361,7 +361,7 @@ p2
 dev.off()
 
 
-t1 = overall_table(threefold_steps) |> 
+t1 = overall_table(threefold_steps_sens) |> 
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
   mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
          across(c(pct_of_gap), ~round(.x, 1))) |> 
@@ -369,7 +369,7 @@ t1 = overall_table(threefold_steps) |>
 
 rownames(t1) <- NULL
 
-t2 = overall_table(threefold_mims) |> 
+t2 = overall_table(threefold_mims_sens) |> 
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
   mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
          across(c(pct_of_gap), ~round(.x, 1))) |> 

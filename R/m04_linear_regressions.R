@@ -2,6 +2,7 @@ library(tidyverse)
 library(patchwork)
 library(survey)
 
+## none of this depends on actinet, sensitivity result decision not needed
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 with(subj, table(cat_age, cat_race, cat_bmi))
 with(subj, table(cat_age_coarse, cat_race, cat_bmi_coarse))

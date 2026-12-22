@@ -116,7 +116,7 @@ p_sens =
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
   geom_line(linewidth = 1, aes(linetype = type)) +
-  # geom_ribbon(alpha = .2, linetype = 0, aes(group = c(gender, type))) +
+  geom_ribbon(alpha = .2, linetype = 0, aes(group = interaction(gender, type))) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   scale_linetype_manual(values = c("solid", "dashed"), labels = c("Actinet", "Actinet + PAXPREDM")) +
@@ -158,12 +158,12 @@ steps_mims =
 
 p_sens
 png(here::here("figures", "means_by_sex.png"), width = 12, height = 8, units = "in", res = 350)
-pa / steps_mims + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+p_sens / steps_mims + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 dev.off()
-
-png(here::here("figures", "means_by_sex_sensitivity.png"), width = 12, height = 8, units = "in", res = 350)
-p_sens
-dev.off()
+# 
+# png(here::here("figures", "means_by_sex_sensitivity.png"), width = 12, height = 8, units = "in", res = 350)
+# p_sens
+# dev.off()
 
 
 p1 = 
