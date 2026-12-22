@@ -1,6 +1,7 @@
 ## analyze disagree
 library(tidyverse)
 library(geomtextpath)
+library(viridis)
 valid = read_rds(here::here("results", "valid_day_key.rds"))
 disagree = read_csv(here::here("results", "actinet_disagree.csv.gz"),
                     col_types = cols(SEQN = col_character()))
@@ -36,7 +37,7 @@ disagree |>
   drop_na() |> 
   arrange(desc(n))
 
-disagree |> 
+p = disagree |> 
   group_by(disagree_pre, disagree_post) |> 
   summarize(n = sum(n), .groups = "drop") |> 
   drop_na() |> 
@@ -55,6 +56,10 @@ disagree |>
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")
 
+
+png(here::here("figures", "actinet_disagree.png"), width = 12, height = 8, units = "in", res = 350)
+p
+dev.off()
 
 # summarized |> 
 #   group_by(SEQN) |> 

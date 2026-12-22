@@ -51,6 +51,7 @@ svy_df_v2 |>
                  statistic = list(all_continuous() ~ "{mean} ({sd})"))
 ## as latex 
 
+### final table 
 svy_df_v2 |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
@@ -62,7 +63,7 @@ svy_df_v2 |>
   kableExtra::kable(format = "latex", booktabs = TRUE) |> 
   kableExtra::kable_styling(latex_options = c("hold_position")) 
 
-## add comparison -- sensitivity 
+##### old 
 
 
 joined = 
