@@ -91,3 +91,12 @@ p_mims =
 png(here::here("figures", "linear_regs.png"), width = 12, height = 6, units = "in", res = 350)
 p_mims + p_steps + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
 dev.off()
+
+stargazer::stargazer(model_mims, model_steps, single.row = TRUE, digits = 1, ci = TRUE,
+                     apply.p = bonf_adj,
+                     font.size = "small",
+                     covariate.labels = c("Male", 
+                                          "Age 30-39", "Age 40-49", 
+                                          "Age 50-59", "Age 60-69", "Age 70+", 
+                                          "Non-Hispanic Black", "Hispanic", "Other race",
+                                          "BMI Overweight/Obese"))
