@@ -1,30 +1,22 @@
 library(tidyverse)
 library(patchwork)
+library(survey)
+
 subj = read_rds(here::here("results", "subj_df_include.rds"))
-
 with(subj, table(cat_age, cat_race, cat_bmi))
+with(subj, table(cat_age_coarse, cat_race, cat_bmi_coarse))
 
-
-subj_coarse = 
-  subj |> 
-  mutate(cat_bmi = case_when(
-    cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
-    cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
-    .default = cat_bmi
-  ),
-  cat_age = 
-    case_when(
-      cat_age %in% c("[70,80)", "80+") ~ "70+",
-      .default = cat_age
-    ),
-  cat_bmi = factor(cat_bmi, levels = c("Underweight/Normal", "Overweight/Obese")))
-
-with(subj_coarse, table(cat_age, cat_bmi, cat_race, gender))
+svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                   weights=~wt_4yr_norm, nest=TRUE)   
 
 ## model steps 
 
-model_steps = lm(steps ~ gender + cat_age + cat_race + cat_bmi,
-                 data = subj_coarse)
+model_steps = svyglm(steps ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
+                 design = svy_df)
+model_mims = svyglm(nhanes_mims ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
+                    design = svy_df)
+
+
 model_steps |> 
   broom::tidy(conf.int = TRUE)
 
@@ -57,11 +49,11 @@ p_steps =
   theme_light() +
   theme(legend.position = "none") +
   scale_color_manual(values = c("#290AD8FF", "#3FA0FFFF", "#F76D5EFF", "#A50021FF"))
+
 p_steps
 ## model mims 
 
-model_mims = lm(nhanes_mims ~ gender + cat_age + cat_race + cat_bmi,
-                 data = subj_coarse)
+
 model_mims |> 
   broom::tidy(conf.int = TRUE)
 

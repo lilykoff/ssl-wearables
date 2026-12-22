@@ -1,0 +1,69 @@
+## analyze disagree
+library(tidyverse)
+library(geomtextpath)
+valid = read_rds(here::here("results", "valid_day_key.rds"))
+disagree = read_csv(here::here("results", "actinet_disagree.csv.gz"),
+                    col_types = cols(SEQN = col_character()))
+
+summarized = 
+  disagree |> 
+  group_by(SEQN, PAXDAYM) |> 
+  summarize(n = sum(n)) |> 
+  ungroup() |> 
+  full_join(valid, by = join_by(SEQN, PAXDAYM)) |> 
+  mutate(n = if_else(is.na(n), 0, n))
+
+
+summarized |> 
+  ggplot(aes(x = n)) +
+  geom_histogram(color = "black") +
+  labs(x = "Number of Disagree Minutes per Day", y = "Count") +
+  scale_x_continuous(breaks = seq(0, 80, 10)) +
+  geom_labelvline(aes(xintercept = median(summarized$n)), label = paste0("Median = ", median(summarized$n)),
+                  linetype = "dashed", color = "red") +
+  theme_light() 
+
+disagree |> 
+  group_by(disagree_pre, disagree_post, actinet_min) |> 
+  summarize(n = sum(n)) |> 
+  drop_na() |> 
+  arrange(desc(n))
+
+# want to group by pre/post since middle is 50/50 shot 
+disagree |> 
+  group_by(disagree_pre, disagree_post) |> 
+  summarize(n = sum(n)) |> 
+  drop_na() |> 
+  arrange(desc(n))
+
+disagree |> 
+  group_by(disagree_pre, disagree_post) |> 
+  summarize(n = sum(n), .groups = "drop") |> 
+  drop_na() |> 
+  arrange(desc(n)) |> 
+  mutate(pct = n / sum(n),
+         disagree_pre = factor(disagree_pre, levels = c("sleep", "sed", "light", "mv"),
+                               labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous")),
+         disagree_post = factor(disagree_post, levels = c("sleep", "sed", "light", "mv"),
+                               labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
+  ggplot(aes(y = disagree_post, x = disagree_pre, fill = pct, label = round(pct, 3))) +
+  geom_tile(color = "white") + 
+  geom_label(fill = "white") +
+  labs(title = "Actinet two-label minutes",
+       x = "Pre-disagreement prediction", y = "Post-disagreement prediction") +
+  theme_minimal() +
+  scale_fill_viridis(option = "E") +
+  theme(legend.position = "none")
+
+
+# summarized |> 
+#   group_by(SEQN) |> 
+#   summarize(n = mean(n)) |> 
+#   ggplot(aes(x = n)) +
+#   geom_histogram(color = "black") +
+#   labs(x = "Number of Disagree Minutes per Day", y = "Count") +
+#   scale_x_continuous(breaks = seq(0, 80, 10)) +
+#   geom_labelvline(aes(xintercept = median(summarized$n)), label = paste0("Median = ", median(summarized$n)),
+#                   linetype = "dashed", color = "red") +
+#   theme_light() 
+

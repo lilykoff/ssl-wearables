@@ -1,16 +1,17 @@
 library(tidyverse)
 library(survey)
 library(viridis)
-force1 = force2 = force3 = FALSE 
+force1 = force3 = FALSE 
+force2 = TRUE
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 day_key = read_rds(here::here("results", "valid_day_key.rds"))
 
 
 out1 = c(here::here("results", "time_use_walmsley.rds"),
-        here::here("results", "time_use_walmsley_wday.rds"))
+        here::here("results", "time_use_walmsley_wkday.rds"))
 
-if(!all(file.exists(out1) || force1)) {
+if(!all(file.exists(out1)) || force1) {
   walmsley = read_csv(here::here("results", "nhanes_1440_actinet.csv.gz"), col_types = cols(SEQN = col_character()))
   
   # remove NH nonwear minutes 
@@ -146,7 +147,7 @@ if(!all(file.exists(out1) || force1)) {
 
 #### repeat, sensitivity analysis 
 out2 = c(here::here("results", "time_use_walmsley_sens.rds"),
-        here::here("results", "time_use_walmsley_wday_sens.rds"))
+        here::here("results", "time_use_walmsley_wkday_sens.rds"))
 
 if(!all(file.exists(out2)) || force2) {
   daily = read_rds(here::here("results", "daily_df_joined_sens.rds"))
@@ -287,7 +288,7 @@ if(!all(file.exists(out2)) || force2) {
 
 ## make for PAXPREDM
 out3 = c(here::here("results", "time_use_paxpred.rds"),
-        here::here("results", "time_use_paxpred_wday.rds"))
+        here::here("results", "time_use_paxpred_wkday.rds"))
 
 if(!all(file.exists(out3)) || force3){ 
   paxpred = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
