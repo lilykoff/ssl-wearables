@@ -14,6 +14,7 @@ summarized =
   full_join(valid, by = join_by(SEQN, PAXDAYM)) |> 
   mutate(n = if_else(is.na(n), 0, n))
 
+mean(summarized$n)
 
 summarized |> 
   ggplot(aes(x = n)) +
@@ -30,6 +31,15 @@ disagree |>
   drop_na() |> 
   arrange(desc(n))
 
+disagree |> 
+  group_by(disagree_pre, disagree_post, actinet_min) |> 
+  summarize(n = sum(n)) |> 
+  drop_na() |> 
+  arrange(desc(n)) |> 
+  ungroup() |> 
+  slice(1:6) |> 
+  summarize(n = sum(n))
+2503187 / sum(disagree$n)
 # want to group by pre/post since middle is 50/50 shot 
 disagree |> 
   group_by(disagree_pre, disagree_post) |> 
@@ -47,15 +57,15 @@ p = disagree |>
                                labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous")),
          disagree_post = factor(disagree_post, levels = c("sleep", "sed", "light", "mv"),
                                labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(y = disagree_post, x = disagree_pre, fill = pct, label = round(pct, 3))) +
+  ggplot(aes(y = disagree_post, x = disagree_pre, fill = pct * 100, label = round(pct * 100, 1))) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
-  labs(title = "Actinet two-label minutes",
+  labs(title = "ActiNet minutes with two labels",
        x = "Pre-disagreement prediction", y = "Post-disagreement prediction") +
-  theme_minimal() +
+  theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")
-
+p
 
 png(here::here("figures", "actinet_disagree.png"), width = 12, height = 8, units = "in", res = 350)
 p

@@ -23,6 +23,7 @@ overall_table = function(x) {
 if(!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
 force = FALSE
 library(tidyverse)
+theme_set(theme_light(base_size = 14))
 
 #### read in data 
 
@@ -258,6 +259,29 @@ bind_rows(t1, t2) |>
   select(type, term, estimate, ci, pct_of_gap) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE)
 
+## supplemental
+t1 = overall_table(twofold_steps) |> 
+  select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
+  filter(!term %in% c("unexplained_a", "unexplained_b")) |> 
+  mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
+         across(c(pct_of_gap), ~round(.x, 1))) |> 
+  mutate(type = "Steps")
+rownames(t1) <- NULL
+
+t2 = overall_table(twofold_mims) |> 
+  select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
+  filter(!term %in% c("unexplained_a", "unexplained_b")) |> 
+  mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
+         across(c(pct_of_gap), ~round(.x, 1))) |> 
+  mutate(type = "MIMS")
+rownames(t2) <- NULL
+
+### table: twofold, summary 
+bind_rows(t1, t2) |> 
+  mutate(ci = glue::glue("({lb}, {ub})")) |> 
+  select(type, term, estimate, ci, pct_of_gap) |> 
+  kableExtra::kable(format = "latex", booktabs = TRUE)
+
 p = coef(twofold_steps, ci = TRUE) |> 
   as_tibble() |> 
   janitor::clean_names() |> 
@@ -311,7 +335,7 @@ p_sens = coef(twofold_steps_sens, ci = TRUE) |>
 p
 p_sens
 
-png(here::here("figures", "twofold_decomp.png"), width = 12, height = 8, units = "in", res = 350)
+png(here::here("figures", "twofold_decomp.png"), width = 12, height = 6, units = "in", res = 350)
 p_sens
 dev.off()
 
@@ -381,3 +405,27 @@ bind_rows(t1, t2) |>
   mutate(ci = glue::glue("({lb}, {ub})")) |> 
   select(type, term, estimate, ci, pct_of_gap) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE)
+
+
+## supplemental
+t1 = overall_table(threefold_steps) |> 
+  select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
+  mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
+         across(c(pct_of_gap), ~round(.x, 1))) |> 
+  mutate(type = "Steps")
+
+rownames(t1) <- NULL
+
+t2 = overall_table(threefold_mims) |> 
+  select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
+  mutate(across(c(estimate, lb, ub), ~round(.x, 0)),
+         across(c(pct_of_gap), ~round(.x, 1))) |> 
+  mutate(type = "MIMS")
+
+rownames(t2) <- NULL
+
+bind_rows(t1, t2) |> 
+  mutate(ci = glue::glue("({lb}, {ub})")) |> 
+  select(type, term, estimate, ci, pct_of_gap) |> 
+  kableExtra::kable(format = "latex", booktabs = TRUE)
+

@@ -24,9 +24,9 @@ for(var in colnames(walm |> dplyr::select(contains("svywtd")))) {
     labs(title = paste0(var)) +
     geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
                aes(yintercept = PAXDAYWM + .5)) +
-    theme_minimal() +
+    theme_minimal(base_size=14) +
     theme(panel.grid = element_blank()) +
-    scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+    scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                        name = "Hour of Day")
   print(p)
 }
@@ -43,9 +43,9 @@ sleep = walm |>
     labs(title = "Sleep", y = "Day of Week") +
     geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
                aes(yintercept = PAXDAYWM + .5)) +
-    theme_minimal() +
+    theme_minimal(base_size=14) +
     theme(panel.grid = element_blank()) +
-    scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+    scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                        name = "Hour of Day")
 sleep
 
@@ -59,9 +59,9 @@ sleep_sens = walm_sens |>
   labs(title = "Sleep", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 sleep_sens
 light = walm |> 
@@ -74,9 +74,9 @@ light = walm |>
   labs(title = "Light Physical Activity", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 light
 
@@ -90,9 +90,9 @@ light_sens = walm_sens |>
   labs(title = "Light Physical Activity", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 light_sens
 sed = walm |> 
@@ -105,9 +105,9 @@ sed = walm |>
   labs(title = "Sedentary", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 sed
 
@@ -121,9 +121,9 @@ sed_sens = walm_sens |>
   labs(title = "Sedentary", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 sed_sens
 
@@ -138,9 +138,9 @@ mvpa = walm |>
   labs(title = "Moderate-vigorous physical activity", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 
 mvpa
@@ -154,9 +154,9 @@ mvpa_sens = walm_sens |>
   labs(title = "Moderate-vigorous physical activity", y = "Day of Week") +
   geom_hline(data = tibble(PAXDAYWM = seq(1:7)),
              aes(yintercept = PAXDAYWM + .5)) +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank()) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0),
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0),
                      name = "Hour of Day")
 
 mvpa_sens
@@ -182,7 +182,7 @@ walm_p =
   scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
   labs(x = "Hour of day", y = "Share of time", title ="ActiNet Original") +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),
@@ -200,7 +200,7 @@ walm_p_sens =
   scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
   labs(x = "Hour of day", y = "Share of time", title ="ActiNet Modified") +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),
@@ -224,10 +224,10 @@ paxpred_wday |>
                        labels = c("Sleep", "Wake", "Nonwear", "Unknown"))) |> 
   ggplot(aes(x = min, y = value, fill = name)) +
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
-  scale_x_continuous(breaks = seq(0, 1440, 60), labels = seq(0, 24, 1), limits = c(0, 1440), expand = c(0, 0)) +
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks = seq(0, 1, .1)) +
   labs(x = "Hour of day", y = "Share of time", title ="Time Use, PAXPRED Categories") +
-  theme_minimal() +
+  theme_minimal(base_size=14) +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),
