@@ -2,7 +2,8 @@ library(dplyr)
 library(readr)
 library(future)
 library(furrr)
-force = FALSE
+force = force2 = FALSE
+force3 = TRUE
 joined_files = list.files(here::here("results", "nhanes_joined_actinet"), 
                           recursive = TRUE,
                           full.names = TRUE)
@@ -87,7 +88,7 @@ get_wide_sens = function(f, variable, flags_remove = TRUE) {
   )
 }
 
-if(!file.exists(here::here("results", "nhanes_1440_actinet_v2.csv.gz")) || force) {
+if(!file.exists(here::here("results", "nhanes_1440_actinet_v2.csv.gz")) || force2) {
   plan(multisession, workers = parallelly::availableCores() - 1)
   dat_1440_actinet = future_map_dfr(.x = joined_files, 
                                     .f = get_wide_sens,
@@ -120,7 +121,7 @@ get_wide_sens = function(f, variable, flags_remove = TRUE) {
   
   temp = temp %>% 
     mutate(actinet_min = case_when(
-      PAXPREDM == 1 & actinet_min == "sleep" ~ "sedentary",
+      PAXPREDM == 1 & actinet_min == "sleep" ~ "sed",
       .default = actinet_min
     ))
   
@@ -135,7 +136,7 @@ get_wide_sens = function(f, variable, flags_remove = TRUE) {
   )
 }
 
-if(!file.exists(here::here("results", "nhanes_1440_actinet_v3.csv.gz")) || force) {
+if(!file.exists(here::here("results", "nhanes_1440_actinet_v3.csv.gz")) || force3) {
   plan(multisession, workers = parallelly::availableCores() - 1)
   dat_1440_actinet = future_map_dfr(.x = joined_files, 
                                     .f = get_wide_sens,

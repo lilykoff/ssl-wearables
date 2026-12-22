@@ -22,7 +22,7 @@ get_daily_summary = function(f) {
     mutate(across(c(contains("actinet"), contains("steps"), PAXPREDM), ~if_else(!is.na(PAXFLGSM), NA, .x)),
            across(c(contains("actinet"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x))) |> 
     mutate(actinet_min_v2 = if_else(PAXPREDM == 2, "sleep", actinet_min),
-           actinet_min_v3 = if_else(PAXPREDM == 1 & actinet_min == "sleep", "sedentary", actinet_min)) |> 
+           actinet_min_v3 = if_else(PAXPREDM == 1 & actinet_min == "sleep", "sed", actinet_min)) |> 
     mutate(PAXMTSM = if_else(PAXMTSM < 0, NA_real_, PAXMTSM))
   
 
