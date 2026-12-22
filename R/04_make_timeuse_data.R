@@ -271,3 +271,97 @@ write_rds(summary_ov_wkday, here::here("results", "time_use_walmsley_wkday_sens.
 
 
 
+## make for PAXPREDM
+
+paxpred = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
+                   col_types = cols(SEQN = col_character()))
+
+
+paxpred_valid =
+  paxpred |> 
+  inner_join(day_key, by = join_by(SEQN, PAXDAYM)) |>  # include days 
+  filter(SEQN %in% subj$SEQN) # include subjects
+
+paxpred_valid_svy =
+  paxpred_valid |> 
+  inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
+             by = join_by(SEQN, PAXDAYM)) |> 
+  filter(SEQN %in% subj$SEQN)
+
+summary_min = 
+  paxpred_valid |> 
+  pivot_longer(cols = starts_with("min")) |> 
+  mutate(min = as.numeric(sub(".*min\\_", "", name))) |> 
+  group_by(min, PAXDAYWM) |> 
+  summarize(wake = sum(value == 1, na.rm = TRUE)/sum(!is.na(value)),
+            sleep = sum(value == 2, na.rm = TRUE)/sum(!is.na(value)),
+            nonwear = sum(value == 3, na.rm = TRUE)/sum(!is.na(value)),
+            unkonwn = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
+            .groups = "drop")
+
+
+summary_min_svy =
+  paxpred_valid_svy |>
+  rename(wt  = full_sample_2_year_mec_exam_weight ) |> # don't need to turn into 4 year weights because we renormalize below 
+  pivot_longer(cols = starts_with("min")) |>
+  mutate(min = as.numeric(sub(".*min\\_", "", name))) |>
+  group_by(min, PAXDAYWM) |>
+  summarize(
+    denom = sum(wt[!is.na(value)]),                       # weighted people with data at this minute
+    wake = sum(wt * (value == 1),             na.rm = TRUE) / denom,
+    sleep = sum(wt * (value == 2),             na.rm = TRUE) / denom,
+    nonwear   = sum(wt * (value == 3),         na.rm = TRUE) / denom,
+    unknown    = sum(wt * (value == 4), na.rm = TRUE) / denom,
+    .groups = "drop") |>
+  dplyr::select(-denom)
+
+
+summary_ov = 
+  summary_min |> rename_with(.cols = -c(min, PAXDAYWM), .fn = ~paste0(.x, "_raw")) |> 
+  full_join(summary_min_svy |> rename_with(.cols = -c(min, PAXDAYWM), .fn = ~paste0(.x, "_svywtd")),
+            by = join_by(min, PAXDAYWM))
+
+write_rds(summary_ov, here::here("results", "time_use_paxpred.rds"))
+
+### make weekday/weekend 
+summary_min_wkday = 
+  paxpred_valid |> 
+  pivot_longer(cols = starts_with("min")) |> 
+  mutate(min = as.numeric(sub(".*min\\_", "", name)),
+         weekday = PAXDAYWM %in% c(2:6)) |> 
+  group_by(min, weekday) |> 
+  summarize(wake = sum(value == 1, na.rm = TRUE)/sum(!is.na(value)),
+            sleep = sum(value == 2, na.rm = TRUE)/sum(!is.na(value)),
+            nonwear = sum(value == 3, na.rm = TRUE)/sum(!is.na(value)),
+            unkonwn = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
+            .groups = "drop")
+
+
+summary_min_svy_wkday =
+  paxpred_valid_svy |>
+  rename(wt  = full_sample_2_year_mec_exam_weight ) |> 
+  mutate(weekday = PAXDAYWM %in% c(2:6)) |> 
+  group_by(SEQN, weekday) |> 
+  mutate(n_valid_days = n()) |> 
+  ungroup() |> 
+  mutate(wt = wt / n_valid_days) |> 
+  pivot_longer(cols = starts_with("min")) |>
+  mutate(min = as.numeric(sub(".*min\\_", "", name))) |>
+  group_by(min, weekday) |>
+  summarize(
+    denom = sum(wt[!is.na(value)]),                       # weighted people with data at this minute
+    wake = sum(wt * (value == 1),             na.rm = TRUE) / denom,
+    sleep = sum(wt * (value == 2),             na.rm = TRUE) / denom,
+    nonwear   = sum(wt * (value == 3),         na.rm = TRUE) / denom,
+    unknown    = sum(wt * (value == 4), na.rm = TRUE) / denom,
+    .groups = "drop") |>
+  dplyr::select(-denom)
+
+
+
+summary_ov_wkday = 
+  summary_min_wkday |> rename_with(.cols = -c(min, weekday), .fn = ~paste0(.x, "_raw")) |> 
+  full_join(summary_min_svy_wkday |> rename_with(.cols = -c(min, weekday), .fn = ~paste0(.x, "_svywtd")),
+            by = join_by(min, weekday))
+
+write_rds(summary_ov_wkday, here::here("results", "time_use_paxpred_wkday.rds"))

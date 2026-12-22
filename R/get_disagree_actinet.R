@@ -40,9 +40,5 @@ plan(multisession, workers = parallelly::availableCores() - 1)
 summary_df = future_map(.x = joined_files, .f = get_daily_summary) 
 plan(sequential) 
 
-summary_df =
-  purrr::keep(summary_df, ~is.data.frame(.x)) %>% 
-  bind_rows() |> 
-  mutate(SEQN = as.character(SEQN))
 
 write_csv(summary_df, here::here("results", "actinet_disagree.csv.gz"))
