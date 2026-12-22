@@ -17,7 +17,8 @@ f = joined_files[grepl("62163", joined_files)]
 
 get_daily_summary = function(f) {
   # first remove flags and nonwear 
-  try({
+  x = 
+    try({
     temp = read_csv(f) 
     
     temp |>
@@ -33,6 +34,9 @@ get_daily_summary = function(f) {
       count(actinet_min, disagree_pre, disagree_post) |> 
       ungroup()
   })
+  if (is.data.frame(x) && nrow(x) > 0) {
+    return(x)
+  } else return(NULL)
   
 }
 
@@ -40,5 +44,9 @@ plan(multisession, workers = parallelly::availableCores() - 1)
 summary_df = future_map(.x = joined_files, .f = get_daily_summary) 
 plan(sequential) 
 
+summary_df = 
+  purrr::keep(summary_df, ~is.data.frame(.x)) |> 
+  bind_rows() |> 
+  mutate(SEQN = as.character(SEQN))
 
 write_csv(summary_df, here::here("results", "actinet_disagree.csv.gz"))

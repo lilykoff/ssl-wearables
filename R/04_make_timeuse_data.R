@@ -141,7 +141,7 @@ write_rds(summary_ov_wkday, here::here("results", "time_use_walmsley_wkday.rds")
 daily = read_rds(here::here("results", "daily_df_joined_sens.rds"))
 
 subj = read_rds(here::here("results", "subj_df_include_sens.rds"))
-walmsley = read_csv(here::here("results", "nhanes_1440_actinet_v2.csv.gz"), col_types = cols(SEQN = col_character()))
+walmsley = read_csv(here::here("results", "nhanes_1440_actinet_v3.csv.gz"), col_types = cols(SEQN = col_character()))
 
 
 ## make sure same order for paxpred and walmsley 
