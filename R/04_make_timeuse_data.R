@@ -2,28 +2,14 @@ library(tidyverse)
 library(survey)
 library(viridis)
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
-# subj = read_rds(here::here("results", "subj_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
+day_key = read_rds(here::here("results", "valid_day_key.rds"))
 
 walmsley = read_csv(here::here("results", "nhanes_1440_actinet.csv.gz"), col_types = cols(SEQN = col_character()))
-# willetts = read_csv(here::here("results", "nhanes_1440_willetts.csv.gz"), col_types = cols(SEQN = col_character()))
 
 # remove NH nonwear minutes 
 paxpred = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
                    col_types = cols(SEQN = col_character()))
-
-
-## missing IDs 
-missing = 
-  paxpred |> 
-  dplyr::select(SEQN) |> 
-  distinct() |> 
-  anti_join(walmsley |> dplyr::select(SEQN) |> distinct()) 
-nrow(missing) ## should be zero, but these are people with no "wear" detected by actinet
-
-# missing |> 
-#   left_join(subj, by = "SEQN")  |> 
-#   dplyr::select(SEQN, data_release_cycle)
 
 ## make sure same order for paxpred and walmsley 
 paxpred_small = 
@@ -63,8 +49,8 @@ walmsley_small =
 
 walmsley_valid =
   walmsley_small |> 
-  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM)) |> 
-  filter(SEQN %in% subj$SEQN)
+  inner_join(day_key, by = join_by(SEQN, PAXDAYM)) |>  # include days 
+  filter(SEQN %in% subj$SEQN) # include subjects
 
 walmsley_valid_svy =
   walmsley_small |> 
@@ -196,7 +182,7 @@ walmsley_small =
 
 walmsley_valid =
   walmsley_small |> 
-  inner_join(daily |> dplyr::select(SEQN, PAXDAYM), by = join_by(SEQN, PAXDAYM)) |> 
+  inner_join(valid_key, by = join_by(SEQN, PAXDAYM)) |> 
   filter(SEQN %in% subj$SEQN)
 
 walmsley_valid_svy =

@@ -20,27 +20,28 @@ get_daily_summary = function(f) {
   try({
     temp = read_csv(f) 
     
-    temp |> 
+    temp |>
+      mutate(lag = lag(disagree, n = 1L),
+             lead = lead(disagree, n = 1L)) |>
+      filter(disagree | lead | lag) |>
+      select(minute, SEQN, PAXDAYM, actinet_min, disagree) |> 
+      mutate(disagree_pre = if_else(disagree, lag(actinet_min, n=1L), NA),
+             disagree_post = if_else(disagree, lead(actinet_min, n=1L), NA)) |> 
+      filter(disagree) |> 
+      select(SEQN, PAXDAYM, actinet_min, disagree_pre, disagree_post) |> 
       group_by(SEQN, PAXDAYM) |> 
-      summarize(disagree = sum(disagree),
-                .groups = "drop")
+      count(actinet_min, disagree_pre, disagree_post) |> 
+      ungroup()
   })
-  
-  # 
-  # temp |> 
-  #   mutate(lag = lag(disagree, n = 1L),
-  #          lead = lead(disagree, n = 1L)) |> 
-  #   filter(disagree | lead | lag) |> 
-  #   select(minute, SEQN, PAXDAYM, actinet_min, disagree)
   
 }
 
 plan(multisession, workers = parallelly::availableCores() - 1)
 summary_df = future_map(.x = joined_files, .f = get_daily_summary) 
+plan(sequential) 
 
 summary_df =
-  summary_df |> 
-  purrr::keep(., ~is.data.frame(.x)) |> 
+  purrr::keep(summary_df, ~is.data.frame(.x)) %>% 
   bind_rows() |> 
   mutate(SEQN = as.character(SEQN))
 
