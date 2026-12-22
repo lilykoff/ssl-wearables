@@ -25,12 +25,12 @@ p1 = summary2 %>%
   group_by(PAXPREDM) |> 
   mutate(pct = n / sum(n)) |> 
   ungroup() |> 
-  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct, label = round(pct, 3))) +
+  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct * 100, label = round(pct * 100, 1))) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
   labs(title = "Actinet vs. NHANES, column normalized",
        x = "NHANES Wear Prediction", y = "Actinet Prediction") +
-  theme_minimal() +
+  theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")
 
@@ -39,17 +39,17 @@ p2 = summary2 %>%
   group_by(actinet_min) |> 
   mutate(pct = n / sum(n)) |> 
   ungroup() |> 
-  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct, label = round(pct, 3))) +
+  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct * 100, label = round(pct * 100, 1))) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
   labs(title = "Actinet vs. NHANES, row normalized",
        x = "NHANES Wear Prediction", y = "Actinet Prediction") +
-  theme_minimal() +
+  theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")
 
 p2
-png(here::here("figures", "confusion.png"), width = 12, height = 8, units = "in", res = 350)
+png(here::here("figures", "confusion.png"), width = 12, height = 6, units = "in", res = 350)
 p1 + p2 + plot_layout(axes = "collect") + plot_annotation(tag_levels = "A")
 dev.off()
 

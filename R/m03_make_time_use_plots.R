@@ -181,7 +181,7 @@ walm_p =
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
   scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
-  labs(x = "Hour of day", y = "Share of time", title ="Actinet") +
+  labs(x = "Hour of day", y = "Share of time", title ="ActiNet Original") +
   theme_minimal() +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
@@ -199,7 +199,7 @@ walm_p_sens =
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
   scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
-  labs(x = "Hour of day", y = "Share of time", title ="Actinet + PAXPREDM") +
+  labs(x = "Hour of day", y = "Share of time", title ="ActiNet Modified") +
   theme_minimal() +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
@@ -207,8 +207,8 @@ walm_p_sens =
                     name = "Activity Prediction") 
 
 
-png(here::here("figures", "timeuse_lasagna.png"), width = 12, height = 8, units = "in", res = 350)
-walm_p + walm_p_sens + plot_layout(axes = "collect", guides = "collect") + plot_annotation(tag_levels = "A") &
+png(here::here("figures", "timeuse_lasagna.png"), width = 12, height = 6, units = "in", res = 350)
+walm_p_sens + walm_p + plot_layout(axes = "collect", guides = "collect") + plot_annotation(tag_levels = "A") &
   theme(legend.position = "bottom")
 dev.off()
 

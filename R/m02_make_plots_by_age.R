@@ -108,7 +108,7 @@ results_sens = models %>%
 p_sens = 
   results |> 
   mutate(type = "orig") |> 
-  bind_rows(results_sens |> mutate(type = "sens")) |> 
+  bind_rows(results_sens |> mutate(type = "modified")) |> 
   filter(grepl("actinet", metric) & !grepl("step", metric)) |> 
   mutate(metric = factor(metric, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
                          labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) %>%
@@ -116,10 +116,10 @@ p_sens =
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
   geom_line(linewidth = 1, aes(linetype = type)) +
-  geom_ribbon(alpha = .2, linetype = 0, aes(group = interaction(gender, type))) +
+  # geom_ribbon(alpha = .2, linetype = 0, aes(group = interaction(gender, type))) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_linetype_manual(values = c("solid", "dashed"), labels = c("Actinet", "Actinet + PAXPREDM")) +
+  scale_linetype_manual(values = c("solid", "dotted"), labels = c("Actinet Modified", "Actinet Original")) +
   theme_light() +
   # scale_color_manual(values = col_vec, name = "Algorithm") +
   theme(legend.position = "bottom",
@@ -142,7 +142,7 @@ steps_mims =
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y") +
   geom_line(linewidth = 1) +
-  geom_ribbon(alpha = .2, linetype = 0) +
+  # geom_ribbon(alpha = .2, linetype = 0) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   theme_light() +
