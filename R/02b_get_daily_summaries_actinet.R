@@ -11,13 +11,9 @@ joined_files = list.files(here::here("results", "nhanes_joined_actinet"),
                           full.names = TRUE)
 
 
-# x = read_csv(joined_files[1])
-# table(x$pred_hmm_walmsley, x$pred_walmsley)
-# unique(x$pred_hmm_walmsley)
-# unique(x$pred_hmm_willetts)
-## make 1440 
-f = joined_files[1]
 
+f = joined_files[1]
+f = joined_files[grepl("62163", joined_files)]
 get_daily_summary = function(f) {
   # first remove flags and nonwear 
   temp = read_csv(f) %>% 
@@ -28,6 +24,7 @@ get_daily_summary = function(f) {
     mutate(actinet_min_cons = if_else(PAXPREDM == 2, "sleep", actinet_min)) |> 
     mutate(PAXMTSM = if_else(PAXMTSM < 0, NA_real_, PAXMTSM))
   
+
   temp %>% 
     group_by(SEQN, PAXDAYM) %>% 
     summarize(actinet_light = sum(actinet_min == "light", na.rm = TRUE),
@@ -44,17 +41,15 @@ get_daily_summary = function(f) {
               nhanes_mims = sum(PAXMTSM, na.rm = TRUE),
               nhanes_flagged = sum(!is.na(PAXFLGSM)), 
               steps = sum(scssl_steps, na.rm = TRUE),
-              steps_sed = sum(scssl_steps[actinet_min == "sed"]),
-              steps_light = sum(scssl_steps[actinet_min == "light"]),
-              steps_walmsleysleep = sum(scssl_steps[actinet_min == "sleep"]),
-              steps_mv = sum(scssl_steps[actinet_min == "mv"]),
-              steps_sedv2 = sum(scssl_steps[actinet_min_cons == "sed"]),
-              steps_lightv2 = sum(scssl_steps[actinet_min_cons == "light"]),
-              steps_walmsleysleepv2 = sum(scssl_steps[actinet_min_cons == "sleep"]),
-              steps_mvv2 = sum(scssl_steps[actinet_min_cons == "mv"]),
-              mims_sed = sum(PAXMTSM[actinet_min == "sed"]),
-              mims_light = sum(PAXMTSM[actinet_min =="light"]),
-              mims_mv = sum(PAXMTSM[actinet_min == "mv"]),
+              steps_sed = sum(scssl_steps[actinet_min == "sed"], na.rm = TRUE),
+              steps_light = sum(scssl_steps[actinet_min == "light"], na.rm = TRUE),
+              steps_mv = sum(scssl_steps[actinet_min == "mv"], na.rm = TRUE),
+              steps_sedv2 = sum(scssl_steps[actinet_min_cons == "sed"], na.rm = TRUE),
+              steps_lightv2 = sum(scssl_steps[actinet_min_cons == "light"], na.rm = TRUE),
+              steps_mvv2 = sum(scssl_steps[actinet_min_cons == "mv"], na.rm = TRUE),
+              mims_sed = sum(PAXMTSM[actinet_min == "sed"], na.rm = TRUE),
+              mims_light = sum(PAXMTSM[actinet_min =="light"], na.rm = TRUE),
+              mims_mv = sum(PAXMTSM[actinet_min == "mv"], na.rm = TRUE),
               nonzero_mims = sum(PAXMTSM > 0, na.rm = TRUE),
               .groups = "drop") 
 }
