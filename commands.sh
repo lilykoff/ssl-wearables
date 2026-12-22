@@ -68,6 +68,6 @@ Rnosave R/02_get_daily_summaries.R -J MAKE_SUMM --mem=150G --nodes=1 --ntasks=1 
 Rnosave R/02b_get_daily_summaries_actinet.R -J MAKE_SUMM_ACTI --mem=150G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 
 
-
+Rnosave R/get_disagree_actinet.R -J DISAGREE --mem=150G --nodes=1 --ntasks=1 --cpus-per-task=8 -o eofiles/%x_%A.out -e eofiles/%x_%A.err --partition=standard
 
 

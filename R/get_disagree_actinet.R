@@ -40,7 +40,7 @@ summary_df = future_map(.x = joined_files, .f = get_daily_summary)
 
 summary_df =
   summary_df |> 
-  purrr::keep(.x, ~is.data.frame(.x)) |> 
+  purrr::keep(., ~is.data.frame(.x)) |> 
   bind_rows() |> 
   mutate(SEQN = as.character(SEQN))
 
