@@ -212,8 +212,15 @@ walm_p_sens + walm_p + plot_layout(axes = "collect", guides = "collect") + plot_
   theme(legend.position = "bottom")
 dev.off()
 
+## numbers for manuscript
+walm_wday_sens |> 
+  filter(weekday) |> 
+  filter(sleep_svywtd < .5)
 
-
+walm_wday_sens |> 
+  filter(weekday) |> 
+  arrange(desc(sleep_svywtd)) |> 
+  mutate(hr = min / 60)
 ## paxpred 
 
 
@@ -235,3 +242,6 @@ paxpred_wday |>
 
 
 
+walm_wday_sens |> 
+  filter(weekday) |> 
+  filter(sleep_svywtd < .5)

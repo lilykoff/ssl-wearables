@@ -385,3 +385,69 @@ png(here::here("figures", "dists_by_sex.png"), width = 12, height = 8, units = "
 p1 / p2 + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 dev.off()
 
+### numbers for manuscript
+
+results_sens |> 
+  filter(metric == "actinet_mv", age_in_years_at_screening %in% c(20, 80)) 
+
+results_sens |> 
+  filter(metric == "actinet_sleep") |> 
+  group_by(gender) |> 
+  summarize(min = min(fitted_mean), 
+            age = age_in_years_at_screening[fitted_mean == min])
+
+results_sens |> 
+  filter(metric == "actinet_sleep") |> 
+  group_by(gender) |> 
+  summarize(max = max(fitted_mean), 
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "actinet_light") |> 
+  group_by(gender) |> 
+  summarize(max = max(fitted_mean), 
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "actinet_light") |> 
+  group_by(gender) |> 
+  summarize(max = min(fitted_mean), 
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "actinet_light", gender == "Male") |> arrange((fitted_mean))
+
+results_sens |> 
+  filter(metric == "actinet_light", gender == "Female") |> arrange((fitted_mean))
+
+results_sens |> 
+  filter(metric == "actinet_mv") |> 
+  group_by(age_in_years_at_screening) |> 
+  summarize(diff = fitted_mean[gender == "Male"] / fitted_mean[gender == "Female"]) |> 
+  arrange(diff)
+
+results_sens |> 
+  filter(metric == "steps") |> 
+  group_by(gender) |> 
+  summarize(max = max(fitted_mean),
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "steps") |> 
+  group_by(gender) |> 
+  summarize(max = min(fitted_mean),
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "nhanes_mims") |> 
+  group_by(gender) |> 
+  summarize(max = max(fitted_mean),
+            age = age_in_years_at_screening[fitted_mean == max])
+
+results_sens |> 
+  filter(metric == "nhanes_mims") |> 
+  group_by(gender) |> 
+  summarize(max = min(fitted_mean),
+            age = age_in_years_at_screening[fitted_mean == max])
+
+  

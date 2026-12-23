@@ -16,9 +16,11 @@ df_include = read_rds(here::here("results", "subj_df_include.rds")) |>
 wear = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
                 col_types = cols(SEQN = col_character()))
 wear_mat = wear %>% dplyr::select(starts_with("min")) %>% as.matrix()
-wear_mat_lgl = matrix(wear_mat == 3,
-                      nrow = nrow(wear_mat),
-                      ncol = ncol(wear_mat))
+wear_mat_lgl = matrix(
+  wear_mat_filt %in% c(1, 2, 4),
+  nrow = nrow(wear_mat_filt),
+  ncol = ncol(wear_mat_filt)
+)
 flags = read_csv(here::here("data", "nhanes_flags.csv.xz"),
                  col_types = cols(SEQN = col_character()))
 
@@ -133,9 +135,11 @@ df_include = read_rds(here::here("results", "subj_df_include.rds")) |>
 wear = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
                 col_types = cols(SEQN = col_character()))
 wear_mat = wear %>% dplyr::select(starts_with("min")) %>% as.matrix()
-wear_mat_lgl = matrix(wear_mat == 3,
-                      nrow = nrow(wear_mat),
-                      ncol = ncol(wear_mat))
+wear_mat_lgl = matrix(
+  wear_mat_filt %in% c(1, 2, 4),
+  nrow = nrow(wear_mat_filt),
+  ncol = ncol(wear_mat_filt)
+)
 flags = read_csv(here::here("data", "nhanes_flags.csv.xz"),
                  col_types = cols(SEQN = col_character()))
 
