@@ -116,7 +116,7 @@ write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
 valid_actinet_intersect = 
   valid |> 
   select(SEQN, PAXDAYM, contains("v3"), contains("nhanes"), steps) |> 
-  rename_with(.cols = contains("v3"), ~sub("v3.*", "", .x))
+  rename_with(.cols = contains("v3"), ~sub("\\_v3.*", "", .x))
 
 valid_summarized_intersect = 
   valid_actinet_intersect |> 
@@ -161,10 +161,7 @@ subj_incl =
            cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
            .default = cat_bmi
          ),
-         cat_bmi_coarse = factor(cat_bmi_coarse, levels = c("Underweight/Normal", "Overweight/Obese"))) |> 
-  rename(mims_sed = mims_sed_,
-         mims_light = mims_light_,
-         mims_mv = mims_mv_)
+         cat_bmi_coarse = factor(cat_bmi_coarse, levels = c("Underweight/Normal", "Overweight/Obese")))
 
 
 

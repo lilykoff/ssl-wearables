@@ -58,12 +58,12 @@ get_daily_summary = function(f) {
               mims_sed = sum(PAXMTSM[actinet_min == "sed"], na.rm = TRUE),
               mims_light = sum(PAXMTSM[actinet_min =="light"], na.rm = TRUE),
               mims_mv = sum(PAXMTSM[actinet_min == "mv"], na.rm = TRUE),
-              mims_sed_v2 = sum(PAXMTSM[actinet_min_v2 == "sed"], na.rm = TRUE),
-              mims_light_v2 = sum(PAXMTSM[actinet_min_v2 =="light"], na.rm = TRUE),
-              mims_mv_v2 = sum(PAXMTSM[actinet_min_v2 == "mv"], na.rm = TRUE),
-              mims_sed_v3 = sum(PAXMTSM[actinet_min_v3 == "sed"], na.rm = TRUE),
-              mims_light_v3 = sum(PAXMTSM[actinet_min_v3 =="light"], na.rm = TRUE),
-              mims_mv_v3 = sum(PAXMTSM[actinet_min_v3 == "mv"], na.rm = TRUE),
+              mims_sedv2 = sum(PAXMTSM[actinet_min_v2 == "sed"], na.rm = TRUE),
+              mims_lightv2 = sum(PAXMTSM[actinet_min_v2 =="light"], na.rm = TRUE),
+              mims_mvv2 = sum(PAXMTSM[actinet_min_v2 == "mv"], na.rm = TRUE),
+              mims_sedv3 = sum(PAXMTSM[actinet_min_v3 == "sed"], na.rm = TRUE),
+              mims_lightv3 = sum(PAXMTSM[actinet_min_v3 =="light"], na.rm = TRUE),
+              mims_mvv3 = sum(PAXMTSM[actinet_min_v3 == "mv"], na.rm = TRUE),
               nonzero_mims = sum(PAXMTSM > 0, na.rm = TRUE),
               .groups = "drop") 
 }

@@ -11,7 +11,7 @@ summarized =
   group_by(SEQN, PAXDAYM) |> 
   summarize(n = sum(n)) |> 
   ungroup() |> 
-  full_join(valid, by = join_by(SEQN, PAXDAYM)) |> 
+  right_join(valid, by = join_by(SEQN, PAXDAYM)) |> 
   mutate(n = if_else(is.na(n), 0, n))
 
 mean(summarized$n)
