@@ -192,3 +192,15 @@ stargazer::stargazer(m4, m5, m6, m1, m2, m3, single.row = TRUE, digits = 1, repo
                                           "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese",  
                                           "Non-Hispanic Black", "Hispanic", "Other race", "MIMS (per 1000)",
                                           "Steps (per 1000)"))
+subj_sens |> 
+  group_by(gender) |> 
+  summarize(steps_mvpa = mean(steps_mv / actinet_mv, na.rm = TRUE))
+
+subj_sens |> 
+  group_by(gender) |> 
+  summarize(mvpa = mean(actinet_mv)) |> 
+  pivot_wider(names_from = gender, values_from = mvpa) |> 
+  mutate(diff = Male - Female)
+
+43.7 * 47.9
+
