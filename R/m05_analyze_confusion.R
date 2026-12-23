@@ -5,11 +5,13 @@ library(patchwork)
 library(viridis)
 
 ## for manuscript 
-x2 = readr::read_csv(here::here("results", "nhanes_actinet_confusion.csv.gz"))
+x2 = readr::read_csv(here::here("results", "nhanes_actinet_confusion.csv.gz")) |> 
+  mutate(SEQN = as.character(SEQN))
 valid = read_rds(here::here("results", "valid_day_key.rds"))
 incl = read_rds(here::here("results", "subj_df_include.rds"))
 
 x2 = x2 |> 
+  right_join(valid) |> 
   filter(SEQN %in% incl$SEQN) 
 
 

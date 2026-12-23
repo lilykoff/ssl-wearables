@@ -1,10 +1,11 @@
 library(tidyverse)
 library(svyfosr)
 library(patchwork)
+if (!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
 force = FALSE
 theme_set(theme_light(base_size = 14))
 
-if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_mims.rds")) || force ) {
   mims_sl = read_rds(here::here("data", "mims_1440_valid_persub.rds")) |> 
     select(starts_with("min"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
     filter(!is.na(cat_bmi_coarse))
@@ -33,11 +34,11 @@ if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
                               n_cores = parallelly::availableCores() - 1,
                               seed = 2213)
   
-  write_rds(model_fit, here::here("results", "fosr_mims.rds"))
-} else model_fit = read_rds(here::here("results", "fosr_mims.rds"))
+  write_rds(model_fit, here::here("results", "models", "fosr_mims.rds"))
+} else model_fit = read_rds(here::here("results", "models", "fosr_mims.rds"))
 
 
-if (!file.exists(here::here("results", "fosr_steps.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_steps.rds")) || force ) {
   steps_sl = read_rds(here::here("data", "steps_1440_valid_persub.rds")) |> 
     select(starts_with("min"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
     filter(!is.na(cat_bmi_coarse))
@@ -63,8 +64,8 @@ if (!file.exists(here::here("results", "fosr_steps.rds")) || force ) {
                               n_cores = parallelly::availableCores() - 1,
                               seed = 2213)
   
-  write_rds(model_fit_steps, here::here("results", "fosr_steps.rds"))
-} else model_fit_steps = read_rds(here::here("results", "fosr_steps.rds"))
+  write_rds(model_fit_steps, here::here("results", "models", "fosr_steps.rds"))
+} else model_fit_steps = read_rds(here::here("results", "models", "fosr_steps.rds"))
 
 
 mims_coef = model_fit$tidy_df
@@ -195,7 +196,7 @@ dev.off()
 ### try with light, sed, mvpa -- exploratory, prob won't include
 
 
-if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_sed.rds")) || force ) {
   
   sed = read_rds(here::here("data", "sed_hour_valid_persub.rds")) |>
     select(starts_with("hhour"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
@@ -222,11 +223,11 @@ if (!file.exists(here::here("results", "fosr_sed.rds")) || force ) {
                                     n_cores = parallelly::availableCores() - 1,
                                     seed = 2213)
   
-  write_rds(model_fit_sed, here::here("results", "fosr_sed.rds"))
-} else model_fit_sed = read_rds(here::here("results", "fosr_sed.rds"))
+  write_rds(model_fit_sed, here::here("results", "models", "fosr_sed.rds"))
+} else model_fit_sed = read_rds(here::here("results", "models", "fosr_sed.rds"))
 
 
-if (!file.exists(here::here("results", "fosr_light.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_light.rds")) || force ) {
   
   light = read_rds(here::here("data", "light_hour_valid_persub.rds")) |>
     select(starts_with("hhour"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
@@ -253,10 +254,10 @@ if (!file.exists(here::here("results", "fosr_light.rds")) || force ) {
                                   n_cores = parallelly::availableCores() - 1,
                                   seed = 2213)
   
-  write_rds(model_fit_light, here::here("results", "fosr_light.rds"))
-} else model_fit_light = read_rds(here::here("results", "fosr_light.rds"))
+  write_rds(model_fit_light, here::here("results", "models", "fosr_light.rds"))
+} else model_fit_light = read_rds(here::here("results", "models", "fosr_light.rds"))
 
-if (!file.exists(here::here("results", "fosr_sed_sens.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_sed_sens.rds")) || force ) {
   
   sed = read_rds(here::here("data", "sed_hour_valid_persub_sens.rds")) |>
     select(starts_with("hhour"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
@@ -283,12 +284,12 @@ if (!file.exists(here::here("results", "fosr_sed_sens.rds")) || force ) {
                                   n_cores = parallelly::availableCores() - 1,
                                   seed = 2213)
   
-  write_rds(model_fit_sed_sens, here::here("results", "fosr_sed_sens.rds"))
-} else model_fit_sed_sens = read_rds(here::here("results", "fosr_sed_sens.rds"))
+  write_rds(model_fit_sed_sens, here::here("results", "models", "fosr_sed_sens.rds"))
+} else model_fit_sed_sens = read_rds(here::here("results", "models", "fosr_sed_sens.rds"))
 
 
 
-if (!file.exists(here::here("results", "fosr_mvpa.rds")) || force ) {
+if (!file.exists(here::here("results", "models", "fosr_mvpa.rds")) || force ) {
   
   mvpa = read_rds(here::here("data", "mvpa_hour_valid_persub.rds")) |>
     select(starts_with("hhour"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
@@ -315,8 +316,8 @@ if (!file.exists(here::here("results", "fosr_mvpa.rds")) || force ) {
                                   n_cores = parallelly::availableCores() - 1,
                                   seed = 2213)
   
-  write_rds(model_fit_mvpa, here::here("results", "fosr_mvpa.rds"))
-} else model_fit_mvpa = read_rds(here::here("results", "fosr_mvpa.rds"))
+  write_rds(model_fit_mvpa, here::here("results", "models", "fosr_mvpa.rds"))
+} else model_fit_mvpa = read_rds(here::here("results", "models", "fosr_mvpa.rds"))
 
 
 plot(model_fit_sed)
@@ -338,7 +339,7 @@ p_sed =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  scale_x_continuous(breaks = seq(4, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Sedentary Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
@@ -353,7 +354,7 @@ p_sed_sens =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  scale_x_continuous(breaks = seq(4, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Sedentary Time per Hour: Male minus Female", title = "Difference in Sedentary Time",
        subtitle = "Controlling for age, BMI, race/ethnicity") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
@@ -369,7 +370,7 @@ p_light =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  scale_x_continuous(breaks = seq(4, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Light Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
@@ -385,7 +386,7 @@ p_mvpa =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  scale_x_continuous(breaks = seq(4, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Moderate-Vigorous Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +

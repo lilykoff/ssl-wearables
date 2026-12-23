@@ -2,8 +2,7 @@ library(dplyr)
 library(readr)
 library(future)
 library(furrr)
-force = force2 = FALSE
-force3 = TRUE
+force = force2 = force3 = FALSE
 joined_files = list.files(here::here("results", "nhanes_joined_actinet"), 
                           recursive = TRUE,
                           full.names = TRUE)

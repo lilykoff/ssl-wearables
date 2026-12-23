@@ -388,7 +388,7 @@ p2 =
   geom_point(aes(x = coefficient), position = position_dodge(width = .5)) +
   facet_wrap(.~var, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
-  labs(x = "Coefficient (x100)", y = "") +
+  labs(x = "Coefficient (x1000)", y = "") +
   scale_x_continuous(breaks = seq(-2, 4, 0.5)) + 
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Endowments", "Coefficients")) +
   theme(legend.position = "bottom") +

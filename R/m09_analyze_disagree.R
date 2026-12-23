@@ -21,7 +21,7 @@ summarized =
   mutate(n = if_else(is.na(n), 0, n))
 
 mean(summarized$n)
-
+mean(summarized$n)/1440 * 100
 summarized |> 
   ggplot(aes(x = n)) +
   geom_histogram(color = "black") +
@@ -37,15 +37,18 @@ disagree |>
   drop_na() |> 
   arrange(desc(n))
 
-disagree |> 
+num = 
+  disagree |> 
   group_by(disagree_pre, disagree_post, actinet_min) |> 
   summarize(n = sum(n)) |> 
   drop_na() |> 
   arrange(desc(n)) |> 
   ungroup() |> 
   slice(1:6) |> 
-  summarize(n = sum(n))
-2503187 / sum(disagree$n) ## fix this hard code 
+  summarize(n = sum(n)) |> 
+  pull(n)
+
+num / sum(disagree$n) 
 
 # want to group by pre/post since middle is 50/50 shot 
 disagree |> 
@@ -58,6 +61,7 @@ p = disagree |>
   group_by(disagree_pre, disagree_post) |> 
   summarize(n = sum(n), .groups = "drop") |> 
   drop_na() |> 
+  bind_rows(tibble(disagree_pre = "light", disagree_post = "light", n = 0)) |> 
   arrange(desc(n)) |> 
   mutate(pct = n / sum(n),
          lab  = formatC(100 * pct, digits = 1, format = "fg", flag = "#"),

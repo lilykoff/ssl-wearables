@@ -1,7 +1,7 @@
 library(dplyr)
 force = FALSE
-path = "/project/koffman_project/ssl-wearables"
-source(here::here(path, "R", "utils.R"))
+# path = "/project/koffman_project/ssl-wearables"
+source(here::here("R", "utils.R"))
 
 ifold = get_fold() 
 

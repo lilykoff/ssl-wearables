@@ -1,8 +1,7 @@
 library(tidyverse)
 library(survey)
 library(viridis)
-force1 = force3 = FALSE 
-force2 = TRUE
+force1 = force2 = force3 = FALSE 
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 day_key = read_rds(here::here("results", "valid_day_key.rds"))
@@ -314,7 +313,7 @@ if(!all(file.exists(out3)) || force3){
     summarize(wake = sum(value == 1, na.rm = TRUE)/sum(!is.na(value)),
               sleep = sum(value == 2, na.rm = TRUE)/sum(!is.na(value)),
               nonwear = sum(value == 3, na.rm = TRUE)/sum(!is.na(value)),
-              unkonwn = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
+              unknown = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
               .groups = "drop")
   
   
@@ -351,7 +350,7 @@ if(!all(file.exists(out3)) || force3){
     summarize(wake = sum(value == 1, na.rm = TRUE)/sum(!is.na(value)),
               sleep = sum(value == 2, na.rm = TRUE)/sum(!is.na(value)),
               nonwear = sum(value == 3, na.rm = TRUE)/sum(!is.na(value)),
-              unkonwn = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
+              unknown = sum(value == 4, na.rm = TRUE)/sum(!is.na(value)),
               .groups = "drop")
   
   
