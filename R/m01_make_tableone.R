@@ -57,33 +57,11 @@ svy_df_v2 |>
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
                              actinet_light, actinet_mv, 
                              steps, nhanes_mims, cat_age,
-                             race_hispanic_origin, cat_bmi),
+                             race_hispanic_origin, cat_bmi, standing_height_cm),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})")) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE) |> 
   kableExtra::kable_styling(latex_options = c("hold_position")) 
 
 ##### old 
-
-
-joined = 
-  left_join(subj_incl, 
-            subj_incl_sens |> select(SEQN, contains("actinet")) |> rename_with(.cols = contains("actinet"), ~paste0(.x, "_sens")), by = "SEQN") |>
-  select(SEQN, contains("actinet"), gender, masked_variance_pseudo_psu, masked_variance_pseudo_stratum, wt_4yr_norm)  
-
-joined = 
-  joined |> 
-  pivot_longer(cols = contains("actinet")) |> 
-  mutate(type = if_else(grepl("sens", name), "Sensitivity", "Original"),
-         name = sub("\\_sens.*", "", name)) |> 
-  pivot_wider(names_from = name, values_from = value)
-
-svy_df = svydesign(data=joined, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
-                   weights=~wt_4yr_norm, nest=TRUE)    
-
-svy_df |> 
-  tbl_svysummary(include = c(contains("actinet")),
-                 by = type,
-                 statistic = list(all_continuous() ~ "{mean} ({sd})")) 
-
 

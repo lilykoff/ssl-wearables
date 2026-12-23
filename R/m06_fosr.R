@@ -19,8 +19,7 @@ if (!file.exists(here::here("results", "models", "fosr_mims.rds")) || force ) {
     mutate(y_mat = mims_mat) |> 
     rename(weight = wt_4yr) |> 
     select(y_mat, gender, cat_age_coarse, cat_race, cat_bmi_coarse,
-           psu, strata, weight) |> 
-    drop_na()
+           psu, strata, weight) 
   
   model_fit = svyfosr::svyfui(y_mat ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
                               data = mims_sl,
@@ -80,8 +79,7 @@ p_mims =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
-       subtitle = "Controlling for age, BMI, and race/ethnicity") +
+  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS") +
   scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -96,8 +94,7 @@ p_steps =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
-       subtitle = "Controlling for age, BMI, and race/ethnicity") +
+  labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps") +
   scale_y_continuous(breaks = seq(-2, 10, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -116,8 +113,7 @@ p_mims_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute", title = "Daily MIMS: Functional Intercept",
-       subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
+  labs(x = "Time of Day", y = "MIMS per Minute", title = "Daily MIMS: Functional Intercept") +
   # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -132,8 +128,7 @@ p_steps_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept",
-       subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
+  labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept") +
   scale_y_continuous(breaks = seq(-2, 12, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -159,8 +154,7 @@ p_mims =
   geom_line(linewidth = 1.1) +
   facet_wrap(.~var_name, nrow = 2) +
   scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
-       subtitle = "Controlling for age, BMI, and race/ethnicity") +
+  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS") +
   scale_y_continuous(breaks = seq(-10, 10, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -181,8 +175,7 @@ p_steps =
     geom_line(linewidth = 1.1) +
     facet_wrap(.~var_name, nrow = 2) +
     scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
-    labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
-         subtitle = "Controlling for age, BMI, and race/ethnicity") +
+    labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps") +
     scale_y_continuous(breaks = seq(-10, 10, 2)) +
     geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
     scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
