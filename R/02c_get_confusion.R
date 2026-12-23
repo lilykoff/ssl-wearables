@@ -28,7 +28,7 @@ get_confusion = function(f) {
            across(c(contains("actinet"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x))) |> 
     mutate(actinet_min_cons = if_else(PAXPREDM == 2, "sleep", actinet_min))
   
-  with(temp, table(actinet_min, PAXPREDM)) %>% 
+  with(temp, table(actinet_min, PAXPREDM, PAXDAYM)) %>% 
     as_tibble() |> 
     mutate(SEQN = temp$SEQN[1])
  })
