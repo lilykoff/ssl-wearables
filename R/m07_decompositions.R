@@ -256,6 +256,7 @@ rownames(t2) <- NULL
 bind_rows(t1, t2) |> 
   mutate(ci = glue::glue("({lb}, {ub})")) |> 
   select(type, term, estimate, ci, pct_of_gap) |> 
+  mutate(term = rep(c("Gap", "Explained", "Unexplained"), 2)) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE)
 
 coef(twofold_mims_sens, ci = TRUE) |> 
@@ -373,7 +374,7 @@ df_plt =
 
 p2 = 
   df_plt |> 
-  filter(term != "(Intercept)") |>
+  # filter(term != "(Intercept)") |>
   filter(coef_type != "interaction") |>
   mutate(across(c(coefficient, starts_with("x")), ~.x / 1000)) |> 
   mutate(coef_type = factor(coef_type, levels = c("endowments", "coefficients"), labels = c("Endowments", "Coefficients")),
