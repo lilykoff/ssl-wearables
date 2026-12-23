@@ -291,6 +291,7 @@ p = coef(twofold_steps, ci = TRUE) |>
               janitor::clean_names() |> 
               mutate(type = "MIMS")) |> 
   filter(coef_type %in% c("unexplained", "explained")) |>
+  mutate(across(c(coefficient, starts_with("x")), ~.x/1000)) |> 
   mutate(term = factor(term, levels = c("(Intercept)", "cat_age_coarse[18,30)", "cat_age_coarse[30,40)", "cat_age_coarse[40,50)",
                                         "cat_age_coarse[50,60)", "cat_age_coarse[60,70)", "cat_age_coarse70+", "cat_bmi_coarseOverweight/Obese",
                                         "cat_bmi_coarseUnderweight/Normal", "cat_raceHispanic", "cat_raceNH Black", "cat_raceNH White", "cat_raceOther", "sed_cent", "light_cent", "mv_cent"),
@@ -298,14 +299,15 @@ p = coef(twofold_steps, ci = TRUE) |>
                                   "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese", "BMI Underweight/Normal", "Hispanic", 
                                   "Non-Hispanic Black", "Non-Hispanic white", "Other race", "Sedentary time", "Light time", "MVPA time"))) |>
   ggplot(aes(y = term, color = coef_type)) +
-  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .25)) +
-  geom_point(aes(x = coefficient), position = position_dodge(width = .25)) +
+  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .5)) +
+  geom_point(aes(x = coefficient), position = position_dodge(width = .5)) +
   facet_wrap(.~type, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
-  labs(x = "Coefficient", y = "") +
+  scale_x_continuous(breaks = seq(-2, 2, 0.5)) + 
+  labs(x = "Coefficient (x1000)", y = "") +
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Explained", "Unexplained")) +
-  theme_light() +
-  theme(legend.position = "bottom") 
+  theme(legend.position = "bottom") +
+  theme(axis.text = element_text(size = 12))
 
 p_sens = coef(twofold_steps_sens, ci = TRUE) |> 
   as_tibble() |> 
@@ -316,6 +318,7 @@ p_sens = coef(twofold_steps_sens, ci = TRUE) |>
               janitor::clean_names() |> 
               mutate(type = "MIMS")) |> 
   filter(coef_type %in% c("unexplained", "explained")) |>
+  mutate(across(c(coefficient, starts_with("x")), ~.x/1000)) |> 
   mutate(term = factor(term, levels = c("(Intercept)", "cat_age_coarse[18,30)", "cat_age_coarse[30,40)", "cat_age_coarse[40,50)",
                                         "cat_age_coarse[50,60)", "cat_age_coarse[60,70)", "cat_age_coarse70+", "cat_bmi_coarseOverweight/Obese",
                                         "cat_bmi_coarseUnderweight/Normal", "cat_raceHispanic", "cat_raceNH Black", "cat_raceNH White", "cat_raceOther", "sed_cent", "light_cent", "mv_cent"),
@@ -323,14 +326,15 @@ p_sens = coef(twofold_steps_sens, ci = TRUE) |>
                                   "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese", "BMI Underweight/Normal", "Hispanic", 
                                   "Non-Hispanic Black", "Non-Hispanic white", "Other race", "Sedentary time", "Light time", "MVPA time"))) |>
   ggplot(aes(y = term, color = coef_type)) +
-  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .25)) +
-  geom_point(aes(x = coefficient), position = position_dodge(width = .25)) +
+  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .5)) +
+  geom_point(aes(x = coefficient), position = position_dodge(width = .5)) +
   facet_wrap(.~type, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
-  labs(x = "Coefficient", y = "") +
+  scale_x_continuous(breaks = seq(-2, 2, 0.5)) + 
+  labs(x = "Coefficient (x1000)", y = "") +
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Explained", "Unexplained")) +
-  theme_light() +
-  theme(legend.position = "bottom") 
+  theme(legend.position = "bottom")  +
+  theme(axis.text = element_text(size = 12))
 
 p
 p_sens
@@ -362,6 +366,7 @@ p2 =
   df_plt |> 
   filter(term != "(Intercept)") |>
   filter(coef_type != "interaction") |>
+  mutate(across(c(coefficient, starts_with("x")), ~.x / 1000)) |> 
   mutate(coef_type = factor(coef_type, levels = c("endowments", "coefficients"), labels = c("Endowments", "Coefficients")),
          term = factor(term, levels = c("(Intercept)", "cat_age_coarse[18,30)", "cat_age_coarse[30,40)", "cat_age_coarse[40,50)",
                     "cat_age_coarse[50,60)", "cat_age_coarse[60,70)", "cat_age_coarse70+", "cat_bmi_coarseOverweight/Obese",
@@ -370,14 +375,15 @@ p2 =
                                   "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese", "BMI Underweight/Normal", "Hispanic", 
                                   "Non-Hispanic Black", "Non-Hispanic white", "Other race", "Sedentary time", "Light time", "MVPA time"))) |> 
   ggplot(aes(y = term, color = coef_type)) +
-  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .25)) +
-  geom_point(aes(x = coefficient), position = position_dodge(width = .25)) +
+  geom_errorbar(aes(x = coefficient, xmin = x2_5_percent, xmax = x97_5_percent), width = .1, position = position_dodge(width = .5)) +
+  geom_point(aes(x = coefficient), position = position_dodge(width = .5)) +
   facet_wrap(.~var, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
-  labs(x = "Coefficient", y = "") +
+  labs(x = "Coefficient (x100)", y = "") +
+  scale_x_continuous(breaks = seq(-2, 4, 0.5)) + 
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Endowments", "Coefficients")) +
-  theme_light() +
-  theme(legend.position = "bottom") 
+  theme(legend.position = "bottom") +
+  theme(axis.text = element_text(size = 12))
 
 
 png(here::here("figures", "threefold_decomp.png"), width = 12, height = 8, units = "in", res = 350)

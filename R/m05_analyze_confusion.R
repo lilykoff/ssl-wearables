@@ -23,13 +23,15 @@ summary2 =
 
 p1 = summary2 %>% 
   group_by(PAXPREDM) |> 
-  mutate(pct = n / sum(n)) |> 
+  mutate(pct = n / sum(n),
+         lab  = formatC(100 * pct, digits = 2, format = "fg", flag = "#"),
+         lab = sub("\\.$", "", lab)) |> 
   ungroup() |> 
-  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct * 100, label = round(pct * 100, 1))) +
+  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct, label = lab)) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
-  labs(title = "Actinet vs. NHANES, column normalized",
-       x = "NHANES Wear Prediction", y = "Actinet Prediction") +
+  labs(title = "Normalized by NHANES",
+       x = "NHANES Prediction", y = "ActiNet Prediction") +
   theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")
@@ -37,13 +39,15 @@ p1 = summary2 %>%
 
 p2 = summary2 %>% 
   group_by(actinet_min) |> 
-  mutate(pct = n / sum(n)) |> 
+  mutate(pct = n / sum(n),
+         lab  = formatC(100 * pct, digits = 2, format = "fg", flag = "#"),
+         lab = sub("\\.$", "", lab)) |> 
   ungroup() |> 
-  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct * 100, label = round(pct * 100, 1))) +
+  ggplot(aes(y = actinet_min, x = PAXPREDM, fill = pct, label = lab)) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
-  labs(title = "Actinet vs. NHANES, row normalized",
-       x = "NHANES Wear Prediction", y = "Actinet Prediction") +
+  labs(title = "Normalized by ActiNet",
+       x = "NHANES Prediction", y = "ActiNet Prediction") +
   theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")

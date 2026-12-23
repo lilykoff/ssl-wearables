@@ -2,7 +2,7 @@ library(tidyverse)
 library(svyfosr)
 library(patchwork)
 force = FALSE
-
+theme_set(theme_light(base_size = 14))
 
 if (!file.exists(here::here("results", "fosr_mims.rds")) || force ) {
   mims_sl = read_rds(here::here("data", "mims_1440_valid_persub.rds")) |> 
@@ -78,7 +78,6 @@ p_mims =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
        subtitle = "Controlling for age, BMI, and race/ethnicity") +
@@ -95,7 +94,6 @@ p_steps =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
        subtitle = "Controlling for age, BMI, and race/ethnicity") +
@@ -116,7 +114,6 @@ p_mims_int =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "MIMS per Minute", title = "Daily MIMS: Functional Intercept",
        subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
@@ -133,7 +130,6 @@ p_steps_int =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept",
        subtitle = "Females, age 18-29, non-Hispanic white, underweight or normal BMI") +
@@ -161,7 +157,6 @@ p_mims =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   facet_wrap(.~var_name, nrow = 2) +
-  theme_light() +
   scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
   labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS",
        subtitle = "Controlling for age, BMI, and race/ethnicity") +
@@ -184,7 +179,6 @@ p_steps =
     geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
     geom_line(linewidth = 1.1) +
     facet_wrap(.~var_name, nrow = 2) +
-    theme_light() +
     scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
     labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps",
          subtitle = "Controlling for age, BMI, and race/ethnicity") +
@@ -344,7 +338,6 @@ p_sed =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Sedentary Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
@@ -360,7 +353,6 @@ p_sed_sens =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Sedentary Time per Hour: Male minus Female", title = "Difference in Sedentary Time",
        subtitle = "Controlling for age, BMI, race/ethnicity") +
@@ -377,7 +369,6 @@ p_light =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Light Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +
@@ -394,7 +385,6 @@ p_mvpa =
   geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
-  theme_light() +
   scale_x_continuous(breaks = seq(2, 48, 8), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
   labs(x = "Time of Day", y = "Minutes: Male minus Female", title = "Difference in Moderate-Vigorous Time") +
   scale_y_continuous(breaks = seq(-5, 5, .5)) +

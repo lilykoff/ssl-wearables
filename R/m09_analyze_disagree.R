@@ -53,15 +53,17 @@ p = disagree |>
   drop_na() |> 
   arrange(desc(n)) |> 
   mutate(pct = n / sum(n),
+         lab  = formatC(100 * pct, digits = 1, format = "fg", flag = "#"),
+         lab = sub("\\.$", "", lab), 
          disagree_pre = factor(disagree_pre, levels = c("sleep", "sed", "light", "mv"),
                                labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous")),
          disagree_post = factor(disagree_post, levels = c("sleep", "sed", "light", "mv"),
                                labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(y = disagree_post, x = disagree_pre, fill = pct * 100, label = round(pct * 100, 1))) +
+  ggplot(aes(y = disagree_post, x = disagree_pre, fill = pct, label = lab)) +
   geom_tile(color = "white") + 
   geom_label(fill = "white") +
-  labs(title = "ActiNet minutes with two labels",
-       x = "Pre-disagreement prediction", y = "Post-disagreement prediction") +
+  labs(title = "ActiNet split minutes",
+       x = "Pre-split minute prediction", y = "Post-split minute prediction") +
   theme_minimal(base_size = 14) +
   scale_fill_viridis(option = "E") +
   theme(legend.position = "none")

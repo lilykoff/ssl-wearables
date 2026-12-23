@@ -179,7 +179,7 @@ walm_p =
                        labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
   ggplot(aes(x = min, y = value, fill = name)) +
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
-  scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
+  scale_x_continuous(breaks = seq(240, 1440, 240), labels = seq(4, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
   labs(x = "Hour of day", y = "Share of time", title ="ActiNet Original") +
   theme_minimal(base_size=14) +
@@ -197,7 +197,7 @@ walm_p_sens =
                        labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
   ggplot(aes(x = min, y = value, fill = name)) +
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
-  scale_x_continuous(breaks = seq(0, 1440, 240), labels = seq(0, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
+  scale_x_continuous(breaks = seq(240, 1440, 240), labels = seq(4, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
   labs(x = "Hour of day", y = "Share of time", title ="ActiNet Modified") +
   theme_minimal(base_size=14) +
