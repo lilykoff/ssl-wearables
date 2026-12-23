@@ -3,8 +3,14 @@ library(tidyverse)
 library(geomtextpath)
 library(viridis)
 valid = read_rds(here::here("results", "valid_day_key.rds"))
+incl = read_rds(here::here("results", "subj_df_include.rds"))
+
 disagree = read_csv(here::here("results", "actinet_disagree.csv.gz"),
                     col_types = cols(SEQN = col_character()))
+disagree = 
+  disagree |> 
+  right_join(valid) |> 
+  filter(SEQN %in% incl$SEQN)
 
 summarized = 
   disagree |> 
@@ -39,7 +45,8 @@ disagree |>
   ungroup() |> 
   slice(1:6) |> 
   summarize(n = sum(n))
-2503187 / sum(disagree$n)
+2503187 / sum(disagree$n) ## fix this hard code 
+
 # want to group by pre/post since middle is 50/50 shot 
 disagree |> 
   group_by(disagree_pre, disagree_post) |> 

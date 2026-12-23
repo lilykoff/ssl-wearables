@@ -21,7 +21,7 @@ overall_table = function(x) {
   rbind(gap_row, out)
 }
 if(!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
-force = FALSE
+force = TRUE
 library(tidyverse)
 theme_set(theme_light(base_size = 14))
 
@@ -32,9 +32,9 @@ subj = read_rds(here::here("results", "subj_df_include.rds"))
 df_temp =
   subj |> 
   mutate(male = gender == "Male",
-         light_cent = actinet_light - weighted.mean(actinet_light, na.rm = TRUE, weights = wt_4yr_norm),
-         sed_cent = actinet_sed - weighted.mean(actinet_sed, na.rm = TRUE, weights = wt_4yr_norm),
-         mv_cent = actinet_mv - weighted.mean(actinet_mv, na.rm = TRUE, weights = wt_4yr_norm)) |> 
+         light_cent = actinet_light - weighted.mean(actinet_light, na.rm = TRUE, w =  wt_4yr_norm),
+         sed_cent = actinet_sed - weighted.mean(actinet_sed, na.rm = TRUE, w =  wt_4yr_norm),
+         mv_cent = actinet_mv - weighted.mean(actinet_mv, na.rm = TRUE, w =  wt_4yr_norm)) |> 
   dplyr::select(steps, male, nhanes_mims, cat_race, contains("cent"),
                 cat_age_coarse, cat_bmi_coarse, actinet_light, actinet_sed, actinet_mv,
                 weight = wt_4yr,
@@ -60,7 +60,6 @@ df_temp_sens =
 # run models 
 ###########
 
-# comparison is male minus female 
 # group A: male, group B: female
 # positive diff means males advantage 
 
@@ -259,6 +258,14 @@ bind_rows(t1, t2) |>
   select(type, term, estimate, ci, pct_of_gap) |> 
   kableExtra::kable(format = "latex", booktabs = TRUE)
 
+coef(twofold_mims_sens, ci = TRUE) |> 
+  filter(coef_type == "explained") |> 
+  arrange(desc(coefficient))
+
+coef(twofold_steps_sens, ci = TRUE) |> 
+  filter(coef_type == "explained") |> 
+  arrange(desc(coefficient))
+
 ## supplemental
 t1 = overall_table(twofold_steps) |> 
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |> 
@@ -275,6 +282,8 @@ t2 = overall_table(twofold_mims) |>
          across(c(pct_of_gap), ~round(.x, 1))) |> 
   mutate(type = "MIMS")
 rownames(t2) <- NULL
+
+
 
 ### table: twofold, summary 
 bind_rows(t1, t2) |> 

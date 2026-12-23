@@ -271,7 +271,7 @@ if (!file.exists(here::here("results", "fosr_sed_sens.rds")) || force ) {
     dplyr::select(-starts_with("hhour")) |>
     mutate(y_mat = sed_mat)
   
-  model_fit_sed = svyfosr::svyfui(y_mat ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
+  model_fit_sed_sens = svyfosr::svyfui(y_mat ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
                                   data = sed,
                                   weights = weight,
                                   family = gaussian(),
@@ -283,7 +283,7 @@ if (!file.exists(here::here("results", "fosr_sed_sens.rds")) || force ) {
                                   n_cores = parallelly::availableCores() - 1,
                                   seed = 2213)
   
-  write_rds(model_fit_sed, here::here("results", "fosr_sed_sens.rds"))
+  write_rds(model_fit_sed_sens, here::here("results", "fosr_sed_sens.rds"))
 } else model_fit_sed_sens = read_rds(here::here("results", "fosr_sed_sens.rds"))
 
 

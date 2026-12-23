@@ -195,7 +195,7 @@ if(!all(file.exists(out2)) || force2) {
   
   walmsley_valid =
     walmsley_small |> 
-    inner_join(valid_key, by = join_by(SEQN, PAXDAYM)) |> 
+    inner_join(day_key, by = join_by(SEQN, PAXDAYM)) |> 
     filter(SEQN %in% subj$SEQN)
   
   walmsley_valid_svy =

@@ -93,7 +93,6 @@ p_mims + p_steps + plot_annotation(tag_levels = "A") + plot_layout(axes = "colle
 dev.off()
 
 stargazer::stargazer(model_mims, model_steps, single.row = TRUE, digits = 1, ci = TRUE,
-                     apply.p = bonf_adj,
                      font.size = "small",
                      covariate.labels = c("Male", 
                                           "Age 30-39", "Age 40-49", 

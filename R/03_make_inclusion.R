@@ -116,7 +116,7 @@ write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
 valid_actinet_intersect = 
   valid |> 
   select(SEQN, PAXDAYM, contains("v3"), contains("nhanes"), steps) |> 
-  rename_with(.cols = contains("v3"), ~sub("\\_v3.*", "", .x))
+  rename_with(.cols = contains("v3"), ~sub("v3.*", "", .x))
 
 valid_summarized_intersect = 
   valid_actinet_intersect |> 
