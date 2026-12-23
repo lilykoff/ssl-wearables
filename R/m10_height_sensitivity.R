@@ -127,7 +127,8 @@ if (!file.exists(here::here("results", "models", "twofold_mims_height.rds")) || 
 
 summary(twofold_steps_h)
 summary(twofold_mims_h)
-
+coef(twofold_mims_h, ci = TRUE)
+coef(twofold_steps_h, ci = TRUE)
 ## twofold table
 t1 = overall_table(twofold_steps_h) |>
   select(term, estimate, pct_of_gap, lb = `2.5%`, ub = `97.5%`) |>

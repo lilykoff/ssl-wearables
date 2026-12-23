@@ -151,8 +151,8 @@ stargazer::stargazer(m4, m5, m6, m1, m2, m3, single.row = TRUE, digits = 1, repo
                      covariate.labels = c("Male", 
                                           "Age 30-39", "Age 40-49", 
                                           "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese",  
-                                          "Non-Hispanic Black", "Hispanic", "Other race", "Total MIMS",
-                                          "Total Steps"))
+                                          "Non-Hispanic Black", "Hispanic", "Other race", "MIMS (per 1000)",
+                                          "Steps (per 1000)"))
 
 ### modified actinet -- report this! 
 df_temp = 
@@ -190,5 +190,5 @@ stargazer::stargazer(m4, m5, m6, m1, m2, m3, single.row = TRUE, digits = 1, repo
                      covariate.labels = c("Male", 
                                           "Age 30-39", "Age 40-49", 
                                           "Age 50-59", "Age 60-69", "Age 70+", "BMI Overweight/Obese",  
-                                          "Non-Hispanic Black", "Hispanic", "Other race", "Total MIMS",
-                                          "Total Steps"))
+                                          "Non-Hispanic Black", "Hispanic", "Other race", "MIMS (per 1000)",
+                                          "Steps (per 1000)"))
