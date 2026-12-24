@@ -1,8 +1,9 @@
 library(tidyverse)
 library(svyfosr)
 library(patchwork)
+rm(list = ls())
 if (!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
-force = TRUE
+force = FALSE
 theme_set(theme_light(base_size = 14))
 
 if (!file.exists(here::here("results", "models", "fosr_mims.rds")) || force ) {
@@ -232,12 +233,19 @@ male_diff_plot = function(coef, ylab, title) {
     theme(legend.position = "bottom")
 }
 
-p_ac     = male_diff_plot(model_fit_ac$tidy_df, "Activity Counts per Minute: Male minus Female", "Difference in Activity Counts")
-p_log_ac = male_diff_plot(model_fit_log_ac$tidy_df, "log10(AC + 1) per Minute: Male minus Female", "Difference in log10 Activity Counts")
+p_ac     = male_diff_plot(model_fit_ac$tidy_df, "Male minus Female per Minute", "Difference in Activity Counts")
+p_log_ac = male_diff_plot(model_fit_log_ac$tidy_df, "Male minus Female per Minute", "Difference in log10 Activity Counts")
+p_mims = male_diff_plot(model_fit$tidy_df, "Male minus Female per Minute", title = "Difference in MIMS")
+p_steps = male_diff_plot(model_fit_steps$tidy_df, "Male minus Female per Minute", title = "Difference in Steps")
 
-png(here::here("figures", "fosr_res_ac.png"), width = 12, height = 5, units = "in", res = 350)
-p_ac + p_log_ac + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
+png(here::here("figures", "fosr_res_all.png"), width = 12, height = 5, units = "in", res = 350)
+p_steps + p_mims + p_ac + p_log_ac + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
+
+
+
+
+
 
 ### try with light, sed, mvpa -- exploratory, prob won't include
 

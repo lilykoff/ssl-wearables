@@ -1,7 +1,8 @@
 library(tidyverse)
 library(patchwork)
 library(survey)
-
+dir.create(here::here("tables"), showWarnings = FALSE)
+rm(list = ls())
 ## none of this depends on actinet, sensitivity result decision not needed
 ## (weights wt_4yr_norm are the accelerometer-nonparticipation-adjusted weights; see 03_make_inclusion.R)
 subj = read_rds(here::here("results", "subj_df_include.rds"))
@@ -64,13 +65,13 @@ p_log_ac = coef_plot(model_log_ac, "log10 Activity Counts", scale = 1000, xlab_u
 
 for (m in list(model_steps, model_mims, model_ac, model_log_ac)) print(broom::tidy(m, conf.int = TRUE))
 
-png(here::here("figures", "linear_regs.png"), width = 12, height = 6, units = "in", res = 350)
-p_mims + p_steps + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
-dev.off()
-
-png(here::here("figures", "linear_regs_ac.png"), width = 12, height = 6, units = "in", res = 350)
-p_ac + p_log_ac + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
-dev.off()
+# png(here::here("figures", "linear_regs.png"), width = 12, height = 6, units = "in", res = 350)
+# p_mims + p_steps + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
+# dev.off()
+# 
+# png(here::here("figures", "linear_regs_ac.png"), width = 12, height = 6, units = "in", res = 350)
+# p_ac + p_log_ac + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
+# dev.off()
 
 cov_labels = c("Male", 
                "Age 30-39", "Age 40-49", 
@@ -78,8 +79,9 @@ cov_labels = c("Male",
                "Non-Hispanic Black", "Hispanic", "Other race",
                "BMI Overweight/Obese")
 
-stargazer::stargazer(model_mims, model_steps, single.row = TRUE, digits = 1, ci = TRUE,
-                     font.size = "small", covariate.labels = cov_labels)
+stargazer::stargazer(model_mims, model_steps, model_ac, model_log_ac, single.row = TRUE, digits = 1, ci = TRUE,
+                     font.size = "small", dep.var.labels = c("MIMS", "Steps", "AC", "log10 AC"), 
+                     covariate.labels = cov_labels,
+                     out = here::here("tables", "linear_regs_mims_steps_ac.tex"))
 
-stargazer::stargazer(model_ac, model_log_ac, single.row = TRUE, digits = 1, ci = TRUE,
-                     font.size = "small", covariate.labels = cov_labels)
+

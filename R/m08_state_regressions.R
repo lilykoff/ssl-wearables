@@ -3,18 +3,19 @@
 # library(estimatr)
 library(tidyverse)
 library(survey)
+rm(list = ls())
+dir.create(here::here("tables"), showWarnings = FALSE)
 # weights wt_4yr are the accelerometer-nonparticipation-adjusted weights (03_make_inclusion.R)
 subj = read_rds(here::here("results", "subj_df_include.rds"))        # ORIGINAL ActiNet labels
 subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))  # MODIFIED ActiNet labels (primary)
 
 # Should the rate models control for the person's total volume (steps / MIMS / AC / log AC)?
-# Total volume is a mediator/"bad control" for a sex difference in state-specific rates; 
 # set FALSE to drop it.
-adjust_volume = FALSE   # your latest m08 edits dropped it from the exploratory models and the original-label table
+adjust_volume = FALSE   
 
 # number of tests for the Bonferroni adjustment: 4 outcomes x 3 states 
 bonf_k = 12
-
+bonf_adj = function(x) (x * bonf_k)
 states = c("sed", "light", "mv")
 # outcome prefix -> (volume variable in the data, per-minute-in-state numerator prefix)
 outcome_info = tribble(
@@ -24,8 +25,10 @@ outcome_info = tribble(
   "ac",     "ac_",     "ac",          "Activity counts",
   "logac",  "logac_",  "log_ac",      "log10 activity counts"
 )
-type_colors = c("Steps" = "#290AD8", "MIMS" = "#A50021", 
-                "Activity counts" = "#2E8B57", "log10 activity counts" = "#E69F00")
+# change colors 
+paletteer_d("colorBlindness::SteppedSequential5Steps")
+type_colors = c("Steps" = "#260F99FF", "MIMS" = "#990F0FFF", 
+                "Activity counts" = "#6B990FFF", "log10 activity counts" = "#0F6B99")
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)     
@@ -49,7 +52,7 @@ run_svylm = function(type = "steps", state = "sed", df = svy_df, adjust = adjust
 
 grid = expand_grid(type = outcome_info$type, state = states)
 
-results_lms_rate = pmap_dfr(grid, run_svylm, df = svy_df)
+# results_lms_rate = pmap_dfr(grid, run_svylm, df = svy_df)
 results_lms_rate_sens = pmap_dfr(grid, run_svylm, df = svy_df_sens)
 
 plot_state_diff = function(res, bonf = FALSE) {
@@ -79,8 +82,7 @@ min_p = function(p) {
   if_else(p < 0.001, paste0("p<0.001"), paste0("p=", format(round(p, 3), nsmall = 3)))
 }
 
-plot_state_diff(results_lms_rate)
-plot_state_diff(results_lms_rate_sens)
+
 plot_state_diff(results_lms_rate_sens, bonf = TRUE)
 
 ## ---- final tables ----
@@ -88,7 +90,7 @@ plot_state_diff(results_lms_rate_sens, bonf = TRUE)
 scale_volumes = function(d) {
   d |> 
     mutate(steps = steps / 1000, nhanes_mims = nhanes_mims / 1000,   # per 1000 steps / MIMS
-           ac = ac / 1e5,                                             # per 100,000 counts
+           ac = ac / 1e4,                                             # per 100,000 counts
            log_ac = log_ac / 1000)                                    # per 1000 (sum of log10 counts per day)
 }
 
@@ -124,33 +126,45 @@ fit_rate_models = function(d, adjust = adjust_volume) {
   )
 }
 
-bonf_adj = function(x) (x * bonf_k)
+
 
 base_labels = c("Male", "Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age 70+", 
                 "BMI Overweight/Obese", "Non-Hispanic Black", "Hispanic", "Other race")
 cov_labels = function(volume_label) c(base_labels, if (adjust_volume) volume_label)
 
-### modified actinet -- report this! 
+### modified actinet --primary  
 mods = fit_rate_models(subj_sens)
 
+m1 = mods$mims[[1]]
+m2 = mods$mims[[2]]
+m3 = mods$mims[[3]]
+m4 = mods$steps[[1]]
+m5 = mods$steps[[2]]
+m6 = mods$steps[[3]]
+
+m7 = mods$ac[[1]]
+m8 = mods$ac[[2]]
+m9 = mods$ac[[3]]
+m10 = mods$logac[[1]]
+m11 = mods$logac[[2]]
+m12 = mods$logac[[3]]
+
 # MIMS (sed, light, mv) then steps (sed, light, mv)
-stargazer::stargazer(mods$mims[[1]], mods$mims[[2]], mods$mims[[3]], 
-                     mods$steps[[1]], mods$steps[[2]], mods$steps[[3]], 
+stargazer::stargazer(m1, m2, m3, m4, m5, m6,
                      single.row = TRUE, digits = 1, report= "vc*", apply.p = bonf_adj,
                      font.size = "small",
-                     covariate.labels = cov_labels(c("MIMS (per 1000)", "Steps (per 1000)")))
+                     covariate.labels = cov_labels(c("MIMS (per 1000)", "Steps (per 1000)")),
+                     out = here::here("tables", "state_rates_mims_steps.tex"))
 # (stargazer lists covariates in order of first appearance: ..., nhanes_mims, steps)
 
 # activity counts, log10 counts
-stargazer::stargazer(mods$ac[[1]], mods$ac[[2]], mods$ac[[3]], 
-                     mods$logac[[1]], mods$logac[[2]], mods$logac[[3]], 
+stargazer::stargazer(m7, m8, m9, m10, m11, m12, 
                      single.row = TRUE, digits = 2, report= "vc*", apply.p = bonf_adj,
                      font.size = "small",
                      covariate.labels = cov_labels(c("Activity counts (per 100,000)", 
-                                                     "log10 counts (per 1000)")))
+                                                     "log10 counts (per 1000)")),
+                     out = here::here("tables", "state_rates_ac_logac.tex"))
 
-### original actinet (sensitivity)
-mods_orig = fit_rate_models(subj)
 
 subj_sens |> 
   group_by(gender) |> 

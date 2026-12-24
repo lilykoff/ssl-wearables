@@ -3,6 +3,7 @@ library(survey)
 library(viridis)
 library(patchwork)
 library(ggridges)
+rm(list = ls())
 theme_set(theme_light(base_size = 14))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))
@@ -21,17 +22,6 @@ calc_by_age =
       mutate(metric = var)
   }
 
-calc_by_age_coarse =
-  function(var, df) {
-    # var = "total_oaksteps"
-    formula = as.formula(paste("~", var))
-    total_by_age_gender = svyby(formula,
-                                ~ cat_age + gender,
-                                df,
-                                svymean) %>%
-      rename(mean = contains(var)) %>%
-      mutate(metric = var)
-  }
 
 means_df =
   map_dfr(.x = subj %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac, log_ac) |> colnames(),
@@ -59,91 +49,7 @@ results = models %>%
   dplyr::select(-m, -l, -u) %>%
   tidyr::unnest(cols = c(data, contains("fitted")))
 
-
-means_df_coarse =
-  map_dfr(.x = subj %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac, log_ac) |> colnames(),
-          .f = calc_by_age_coarse, df = svy_df)
-
-# get smooths for means and confidence intervals
-models_coarse = means_df_coarse %>%
-  mutate(lb = mean - 1.96 * se,
-         ub = mean + 1.96 * se) %>%
-  tidyr::nest(data = -c(metric, gender)) 
-
-# Apply fitted y's as a new column
-results_coarse = models_coarse %>%
-  # dplyr::select(-m, -l, -u) %>%
-  tidyr::unnest(cols = c(data, contains("fitted")))
-
-
-
-pa = 
-  results %>%
-  filter(grepl("actinet", metric) & !grepl("step", metric)) |> 
-  mutate(metric = factor(metric, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                         labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) %>%
-  ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
-             ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
-  facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
-  geom_line(linewidth = 1) +
-  geom_ribbon(alpha = .2, linetype = 0) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  # scale_color_manual(values = col_vec, name = "Algorithm") +
-  theme(legend.position = "bottom",
-        legend.title = element_blank(),
-        text =element_text(size = 14),
-        strip.text = element_text(size = 12),
-        panel.grid.minor = element_blank()) +
-  labs(x = "Age (years)", y = "Mean Time Spent per Day (hours)",
-       title = "Smoothed survey weighted mean daily time in category by sex") +
-  scale_y_continuous(breaks=seq(0,1440, 30), labels = seq(0, 24, 0.5))+
-  scale_x_continuous(breaks=seq(20,80,10)) 
-
-results_coarse =
-  results_coarse |> 
-  mutate(age_in_years_at_screening = case_when(
-    cat_age == "[18,30)" ~ 25,
-    cat_age == "[30,40)" ~ 35,
-    cat_age == "[40,50)" ~ 45,
-    cat_age == "[50,60)" ~ 55,
-    cat_age == "[60,70)" ~ 65,
-    cat_age == "[70,80)" ~ 75,
-    cat_age == "80+" ~ 80,
-  )) 
-
-rc_temp = 
-  results_coarse |> 
-  filter(grepl("actinet", metric) & !grepl("step", metric)) |> 
-  mutate(metric = factor(metric, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                         labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) 
-  
-results %>%
-  filter(grepl("actinet", metric) & !grepl("step", metric)) |> 
-  mutate(metric = factor(metric, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                         labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) %>%
-  ggplot() +
-  facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
-  geom_line(aes(x = age_in_years_at_screening, y = fitted_mean, color = gender), linewidth = 1) +
-  geom_point(data = rc_temp, aes(x = age_in_years_at_screening, y = mean, color = gender)) +
-  geom_errorbar(data = rc_temp, aes(x = age_in_years_at_screening, ymin = lb, ymax = ub, color = gender)) +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom",
-        legend.title = element_blank(),
-        text =element_text(size = 14),
-        strip.text = element_text(size = 12),
-        panel.grid.minor = element_blank()) +
-  labs(x = "Age (years)", y = "Mean Time Spent per Day (hours)",
-       title = "Smoothed survey weighted mean daily time in category by sex") +
-  scale_y_continuous(breaks=seq(0,1440, 30), labels = seq(0, 24, 0.5))+
-  scale_x_continuous(breaks=seq(20,80,10)) 
-
-pa
-
-
-## sensitivity 
+# actinet modified
 svy_df = svydesign(data=subj_sens, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)    
 
@@ -202,15 +108,17 @@ p_sens =
 
 
 
-steps_mims = 
+steps_mims_ac = 
   results %>%
   filter(metric == "steps" | metric == "nhanes_mims" | metric == "ac" | metric == "log_ac") |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps", "MIMS", "AC", "Log AC"))) |> 
-  ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
-             ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
+  mutate(fitted_mean = case_when(
+    metric %in% c("steps", "nhanes_mims", "log_ac") ~ fitted_mean / 1000,
+    metric == "ac" ~ fitted_mean / 10000
+  )) |> 
+  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)", "Log AC (x1000)"))) |> 
+  ggplot(aes(x = age_in_years_at_screening, y = fitted_mean, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
   geom_line(linewidth = 1) +
-  # geom_ribbon(alpha = .2, linetype = 0) +
   scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
   theme_light() +
@@ -219,127 +127,21 @@ steps_mims =
         text =element_text(size = 14),
         strip.text = element_text(size = 12),
         panel.grid.minor = element_blank()) +
-  labs(x = "Age (years)", y = "Mean per Day (x100)",
+  labs(x = "Age (years)", y = "Mean per Day",
        title = "Smoothed survey weighted mean by sex") +
   # scale_y_continuous(breaks=seq(0, 20000, 1000), labels = seq(0, 200, 10))+
   scale_x_continuous(breaks=seq(20,80,10))
 
-p_sens
+
 png(here::here("figures", "means_by_sex.png"), width = 12, height = 8, units = "in", res = 350)
-p_sens / steps_mims + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-dev.off()
-# 
-# png(here::here("figures", "means_by_sex_sensitivity.png"), width = 12, height = 8, units = "in", res = 350)
-# p_sens
-# dev.off()
-
-
-p1 = 
-  subj |> 
-  pivot_longer(cols = contains("actinet")) |> 
-  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
-  select(name, value, cat_age, gender) |> 
-  mutate(name = factor(name, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~name, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Time per Day by Age and Sex", y = "Age")
-
-p2 = subj |> 
-  pivot_longer(cols = c("nhanes_mims", "steps"), names_to = "metric") |> 
-  select(metric, value, cat_age, gender) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims"), labels = c("Steps", "MIMS"))) |> 
-  ggplot(aes(x = value/1000, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~metric, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  # scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Steps/MIMS per Day by Age and Sex", y= "Age", x = "Daily Value (x1000)")
-
-png(here::here("figures", "dists_by_sex.png"), width = 12, height = 8, units = "in", res = 350)
-p1 / p2 + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+p_sens / steps_mims_ac + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
 dev.off()
 
 
-p1 = 
-  subj_sens |> 
-  pivot_longer(cols = contains("actinet")) |> 
-  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
-  select(name, value, cat_age, gender) |> 
-  mutate(name = factor(name, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~name, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Time per Day by Age and Sex", y = "Age")
 
-p2 = subj_sens |> 
-  pivot_longer(cols = c("nhanes_mims", "steps"), names_to = "metric") |> 
-  select(metric, value, cat_age, gender) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims"), labels = c("Steps", "MIMS"))) |> 
-  ggplot(aes(x = value/1000, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~metric, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  # scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Steps/MIMS per Day by Age and Sex", y= "Age", x = "Daily Value (x1000)")
-
-png(here::here("figures", "dists_by_sex_sens.png"), width = 12, height = 8, units = "in", res = 350)
-p1 / p2 + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-dev.off()
 
 ## weight them 
 
-subj |> 
-  pivot_longer(cols = contains("actinet")) |> 
-  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
-  select(name, value, cat_age, gender) |> 
-  mutate(name = factor(name, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~name, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Time per Day by Age and Sex", y = "Age")
-
-p2 = subj |> 
-  pivot_longer(cols = c("nhanes_mims", "steps"), names_to = "metric") |> 
-  select(metric, value, cat_age, gender) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims"), labels = c("Steps", "MIMS"))) |> 
-  ggplot(aes(x = value/1000, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~metric, nrow = 1, scales = "free_x") +
-  geom_density_ridges(alpha = .75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme_light() +
-  theme(legend.position = "bottom") +
-  # scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Unweighted Distributions of Steps/MIMS per Day by Age and Sex", y= "Age", x = "Daily Value (x1000)")
-
-png(here::here("figures", "dists_by_sex_unweighted.png"), width = 12, height = 8, units = "in", res = 350)
-p1 / p2 + plot_annotation(tag_levels = "A") + plot_layout(guides = "collect") & theme(legend.position = "bottom")
-dev.off()
 
 
 p1 = 
@@ -370,8 +172,12 @@ p2 = subj_sens |>
   ungroup() |> 
   pivot_longer(cols = c("nhanes_mims", "steps", "ac", "log_ac"), names_to = "metric") |> 
   select(metric, value, cat_age, gender, weight) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps", "MIMS", "AC", "Log AC"))) |> 
-  ggplot(aes(x = value/1000, y= cat_age, fill = gender, color = gender)) +
+  mutate(value = case_when(
+    metric %in% c("steps", "nhanes_mims", "log_ac") ~ value / 1000,
+    metric == "ac" ~ value / 10000
+  )) |> 
+  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)", "Log AC (x1000)"))) |> 
+  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
   facet_wrap(.~metric, nrow = 1, scales = "free_x") +
   geom_density_ridges(stat = "density", aes(height = after_stat(density), weight = weight),
                       bounds = c(0, Inf), alpha = 0.75) +

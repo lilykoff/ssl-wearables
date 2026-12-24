@@ -5,6 +5,7 @@ library(tidyverse)
 library(survey)
 theme_set(theme_light(base_size = 14))
 force = FALSE
+rm(list = ls())
 if(!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
 
 overall_table = function(x) {
@@ -58,6 +59,10 @@ model_mims_h = svyglm(nhanes_mims ~ gender + cat_age_coarse + cat_race + cat_bmi
 
 broom::tidy(model_steps_h, conf.int = TRUE)
 broom::tidy(model_mims_h, conf.int = TRUE)
+
+subj_h |> 
+  ggplot(aes(x = standing_height_cm, fill = gender, color = gender)) +
+  geom_density()
 
 # write_rds(list(steps = model_steps_h, mims = model_mims_h),
 #           here::here("results", "models", "linear_regs_height.rds"))
