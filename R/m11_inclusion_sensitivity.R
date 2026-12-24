@@ -96,6 +96,25 @@ table(subj_1d$n_valid_days)
 with(subj_1d, table(gender))
 
 ###########
+# 0. table one 
+##########
+
+
+svy_df_v2 = svydesign(data=subj_1d, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                      weights=~wt_4yr_norm, nest=TRUE)    
+
+svy_df_v2 |> 
+  tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
+                             actinet_sleep, actinet_sed,  
+                             actinet_light, actinet_mv, 
+                             steps, nhanes_mims, cat_age,
+                             race_hispanic_origin, cat_bmi),
+                 by = gender, 
+                 statistic = list(all_continuous() ~ "{mean} ({sd})")) |> 
+  kableExtra::kable(format = "latex", booktabs = TRUE) |> 
+  kableExtra::kable_styling(latex_options = c("hold_position")) 
+
+###########
 # 1. linear regressions
 ###########
 

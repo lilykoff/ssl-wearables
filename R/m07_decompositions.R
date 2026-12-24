@@ -314,7 +314,7 @@ p = coef(twofold_steps, ci = TRUE) |>
   facet_wrap(.~type, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
   scale_x_continuous(breaks = seq(-2, 2, 0.5)) + 
-  labs(x = "Coefficient (x1000)", y = "") +
+  labs(x = "Covariate Contribution (x1000 units per day)", y = "") +
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Explained", "Unexplained")) +
   theme(legend.position = "bottom") +
   theme(axis.text = element_text(size = 12))
@@ -341,7 +341,7 @@ p_sens = coef(twofold_steps_sens, ci = TRUE) |>
   facet_wrap(.~type, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
   scale_x_continuous(breaks = seq(-2, 2, 0.5)) + 
-  labs(x = "Coefficient (x1000)", y = "") +
+  labs(x = "Covariate Contribution (x1000 units per day)", y = "") +
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Explained", "Unexplained")) +
   theme(legend.position = "bottom")  +
   theme(axis.text = element_text(size = 12))
@@ -389,7 +389,7 @@ p2 =
   geom_point(aes(x = coefficient), position = position_dodge(width = .5)) +
   facet_wrap(.~var, scales = "free_x") +
   geom_vline(aes(xintercept = 0), linetype = "dashed") +
-  labs(x = "Coefficient (x1000)", y = "") +
+  labs(x = "Covariate Contribution (x1000 units per day)", y = "") +
   scale_x_continuous(breaks = seq(-2, 4, 0.5)) + 
   scale_color_manual(values = c("#A50021", "#290AD8"), name = "Component", labels = c("Endowments", "Coefficients")) +
   theme(legend.position = "bottom") +
