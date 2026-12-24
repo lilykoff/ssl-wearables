@@ -5,6 +5,7 @@ library(survey)
 subj_incl = read_rds(here::here("results", "subj_df_include.rds"))
 subj_incl_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))
 
+
 ## make survey object 
 svy_df = svydesign(data=subj_incl, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr_norm, nest=TRUE)    
@@ -12,7 +13,7 @@ svy_df = svydesign(data=subj_incl, id=~masked_variance_pseudo_psu, strata=~maske
 svy_df |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, actinet_sed, actinet_light, actinet_mv, 
-                             steps, nhanes_mims, cat_age,
+                             steps, nhanes_mims, ac, log_ac, cat_age,
                              race_hispanic_origin, cat_bmi),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})"))
@@ -21,7 +22,7 @@ svy_df |>
 svy_df |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, actinet_sed, actinet_light, actinet_mv, 
-                             steps, nhanes_mims, cat_age, 
+                             steps, nhanes_mims, ac, log_ac, cat_age, 
                              race_hispanic_origin, cat_bmi),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})")) |> 
@@ -45,7 +46,7 @@ svy_df_v2 |>
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
                              actinet_light, actinet_mv, 
-                             steps, nhanes_mims, cat_age,
+                             steps, nhanes_mims, ac, log_ac, cat_age,
                              race_hispanic_origin, cat_bmi),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})"))
@@ -56,7 +57,7 @@ svy_df_v2 |>
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
                              actinet_light, actinet_mv, 
-                             steps, nhanes_mims, cat_age,
+                             steps, nhanes_mims, ac, log_ac, cat_age,
                              race_hispanic_origin, cat_bmi, standing_height_cm),
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})")) |> 

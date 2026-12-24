@@ -1,7 +1,7 @@
 library(tidyverse)
 library(survey)
 library(viridis)
-force1 = force2 = force3 = FALSE 
+force1 = force2 = force3 = TRUE
 daily = read_rds(here::here("results", "daily_df_joined.rds"))
 subj = read_rds(here::here("results", "subj_df_include.rds"))
 day_key = read_rds(here::here("results", "valid_day_key.rds"))

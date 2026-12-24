@@ -2,7 +2,7 @@ library(tidyverse)
 library(svyfosr)
 library(patchwork)
 if (!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
-force = FALSE
+force = TRUE
 theme_set(theme_light(base_size = 14))
 
 if (!file.exists(here::here("results", "models", "fosr_mims.rds")) || force ) {
@@ -184,6 +184,59 @@ p_steps =
 
 png(here::here("figures", "fosr_res_supp.png"), width = 16, height = 12, units = "in", res = 350)
 p_steps / p_mims + plot_layout(guides = "collect", axes = "collect") +plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
+dev.off()
+
+### activity counts and log10 activity counts (same model / settings as MIMS and steps)
+### inputs are made in 05_prep_data_fosr_steps_mims.R
+fit_fosr_1440 = function(data_file, out_file) {
+  out_path = here::here("results", "models", out_file)
+  if (file.exists(out_path) && !force) return(read_rds(out_path))
+  d = read_rds(here::here("data", data_file)) |> 
+    select(starts_with("min"), gender, cat_age_coarse, cat_race, cat_bmi_coarse, psu, strata, wt_4yr) |> 
+    filter(!is.na(cat_bmi_coarse))
+  y_mat = d |> dplyr::select(starts_with("min")) |> as.matrix()
+  d = d |> 
+    dplyr::select(-starts_with("min")) |>
+    mutate(y_mat = y_mat) |> 
+    rename(weight = wt_4yr)
+  fit = svyfosr::svyfui(y_mat ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse,
+                        data = d,
+                        weights = weight,
+                        family = gaussian(),
+                        boot_type = "BRR",
+                        num_boots = 500,
+                        parallel = TRUE,
+                        nknots_min = 20,
+                        nknots_min_fpca = 35,
+                        n_cores = parallelly::availableCores() - 1,
+                        seed = 2213)
+  write_rds(fit, out_path)
+  fit
+}
+
+model_fit_ac     = fit_fosr_1440("ac_1440_valid_persub.rds", "fosr_ac.rds")
+model_fit_log_ac = fit_fosr_1440("log_ac_1440_valid_persub.rds", "fosr_logac.rds")
+
+male_diff_plot = function(coef, ylab, title) {
+  coef |> 
+    filter(var_name == "genderMale") |> 
+    ggplot(aes(x = l, y = beta_hat)) +
+    geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+    geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+    geom_line(linewidth = 1.1) +
+    scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+    labs(x = "Time of Day", y = ylab, title = title) +
+    geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+    scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                      name = "Confidence Band Type")  +
+    theme(legend.position = "bottom")
+}
+
+p_ac     = male_diff_plot(model_fit_ac$tidy_df, "Activity Counts per Minute: Male minus Female", "Difference in Activity Counts")
+p_log_ac = male_diff_plot(model_fit_log_ac$tidy_df, "log10(AC + 1) per Minute: Male minus Female", "Difference in log10 Activity Counts")
+
+png(here::here("figures", "fosr_res_ac.png"), width = 12, height = 5, units = "in", res = 350)
+p_ac + p_log_ac + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
 
 ### try with light, sed, mvpa -- exploratory, prob won't include

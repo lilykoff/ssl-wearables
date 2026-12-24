@@ -149,3 +149,41 @@ write_rds(steps_df_persub, here::here("data", "steps_1440_valid_persub.rds"))
 
 
 
+
+
+### activity counts (AC) and log10(AC + 1): same exclusions as steps / MIMS
+### (non-wear and flagged minutes -> NA), same valid days, per-subject mean profile
+ac = read_csv(here::here("data", "nhanes_AC.csv.xz"),
+              col_types = cols(SEQN = col_character()))
+
+ac_small =
+  ac %>%
+  right_join(include_days, by = c("SEQN", "PAXDAYM"))
+
+# rows must line up with wear / flags (all were right-joined to include_days)
+stopifnot(identical(ac_small |> dplyr::select(SEQN, PAXDAYM),
+                    wear_small |> dplyr::select(SEQN, PAXDAYM)),
+          identical(ac_small |> dplyr::select(SEQN, PAXDAYM),
+                    flags_small |> dplyr::select(SEQN, PAXDAYM)))
+
+ac_mat = ac_small %>% dplyr::select(starts_with("min")) %>% as.matrix()
+ac_mat[(wear_mat == 3) %in% TRUE | flag_mat %in% TRUE] <- NA_real_
+log_ac_mat = log10(ac_mat + 1)
+
+make_persub = function(mat) {
+  ac_small %>%
+    dplyr::select(-starts_with("min")) %>%
+    bind_cols(as_tibble(mat)) %>%
+    group_by(SEQN) %>%
+    summarize(n_valid_days = n(),
+              across(starts_with("min"), ~ mean(.x, na.rm = TRUE)), .groups = "drop") %>%
+    mutate(SEQN = as.character(SEQN)) %>%
+    left_join(df_include, by = "SEQN") %>%
+    rename(psu = masked_variance_pseudo_psu, strata = masked_variance_pseudo_stratum)
+}
+
+ac_df_persub = make_persub(ac_mat)
+log_ac_df_persub = make_persub(log_ac_mat)
+
+write_rds(ac_df_persub, here::here("data", "ac_1440_valid_persub.rds"))
+write_rds(log_ac_df_persub, here::here("data", "log_ac_1440_valid_persub.rds"))
