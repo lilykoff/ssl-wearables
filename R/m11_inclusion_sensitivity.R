@@ -272,3 +272,59 @@ stargazer::stargazer(m7, m8, m9,
                      font.size = "small",
                      covariate.labels = cov_labels("Activity counts (per 10,000)"),
                      out = here::here("tables", "state_rates_ac_1d.tex"))
+
+
+### nested regressions 
+outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity counts (x10,000)")
+out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)  # decimals shown in the compact table
+
+## ---------------------------------------------------------------------------
+## 1. Nested models: how much of the sex difference remains after adjustment?
+##    M1 sex only | M2 + age, BMI, race | M3 + minutes in sedentary / light / MVPA
+## ---------------------------------------------------------------------------
+rhs = c("M1: Sex only"                = "gender",
+        "M2: + Age, BMI, race"        = "gender + cat_age_coarse + cat_bmi_coarse + cat_race",
+        "M3: + Time in activity state" = "gender + cat_age_coarse + cat_bmi_coarse + cat_race + actinet_sed + actinet_light + actinet_mv")
+
+fit_one = function(y, f) svyglm(as.formula(paste(y, "~", f)), design = svy_1d, family = gaussian())
+
+# Bonferroni: p-values x k (capped at 1) and CIs at level 1 - 0.05/k, t quantile with the design df.
+# `k` is the number of tests in the family (stated at each use below).
+add_bonf = function(res, k, df, alpha = 0.05) {
+  res |> mutate(k = k,
+                p_bonf = pmin(p.value * k, 1),
+                conf.low  = estimate - qt(1 - alpha / (2 * k), df) * std.error,
+                conf.high = estimate + qt(1 - alpha / (2 * k), df) * std.error)
+}
+
+# one row per outcome x model: the male-minus-female coefficient
+sex_tab = expand_grid(y = names(outcomes), model = names(rhs)) |>
+  mutate(fit = map2(y, model, ~fit_one(.x, rhs[[.y]])),
+         # family: 3 outcomes x 3 models = 9 tests (Bonferroni CIs and p-values)
+         res = map(fit, ~broom::tidy(.x) |> filter(term == "genderMale") |>
+                     add_bonf(k = length(outcomes) * length(rhs), df = degf(svy_1d)))) |>
+  select(-fit) |>
+  unnest(res) |>
+  mutate(outcome = factor(outcomes[y], levels = outcomes),
+         model = factor(model, levels = names(rhs)))
+
+# compact table: rows = outcome, columns = model, cell = estimate (95% CI)
+# formatC() needs a single `digits`, so vectorize over it
+fmt = function(x, d) map2_chr(x, d, ~formatC(.x, format = "f", digits = .y, big.mark = ","))
+sex_wide = sex_tab |>
+  mutate(d = out_digits[y],
+         cell = sprintf("%s (%s, %s)", fmt(estimate, d), fmt(conf.low, d), fmt(conf.high, d))) |>
+  select(Outcome = outcome, model, cell) |>
+  pivot_wider(names_from = model, values_from = cell)
+print(sex_wide, width = Inf)
+
+# % of the unadjusted difference remaining
+sex_tab |> group_by(outcome) |>
+  mutate(pct_of_M1 = round(100 * estimate / estimate[model == names(rhs)[1]])) |>
+  select(outcome, model, estimate, p.value, p_bonf, pct_of_M1) |> print(n = Inf)
+
+kableExtra::kable(sex_wide, format = "latex", booktabs = TRUE,
+                  caption = "Male minus female difference in daily activity, by model (Bonferroni-adjusted 95\\% CI, 9 tests)") |>
+  writeLines(here::here("tables", "nested_sex_difference_1d.tex"))
+
+
