@@ -9,12 +9,12 @@ dir.create(here::here("tables"), showWarnings = FALSE)
 subj = read_rds(here::here("results", "subj_df_include.rds"))        # ORIGINAL ActiNet labels
 subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))  # MODIFIED ActiNet labels (primary)
 
-# Should the rate models control for the person's total volume (steps / MIMS / AC / log AC)?
+# Should the rate models control for the person's total volume (steps / MIMS / AC)?
 # set FALSE to drop it.
 adjust_volume = FALSE   
 
-# number of tests for the Bonferroni adjustment: 4 outcomes x 3 states 
-bonf_k = 12
+# number of tests for the Bonferroni adjustment: 3 outcomes (steps, MIMS, AC) x 3 states 
+bonf_k = 9
 bonf_adj = function(x) (x * bonf_k)
 states = c("sed", "light", "mv")
 # outcome prefix -> (volume variable in the data, per-minute-in-state numerator prefix)
@@ -22,13 +22,12 @@ outcome_info = tribble(
   ~type,    ~prefix,   ~volume,       ~label,
   "steps",  "steps_",  "steps",       "Steps",
   "mims",   "mims_",   "nhanes_mims", "MIMS",
-  "ac",     "ac_",     "ac",          "Activity counts",
-  "logac",  "logac_",  "log_ac",      "log10 activity counts"
+  "ac",     "ac_",     "ac",          "Activity counts"
 )
 # change colors 
 paletteer_d("colorBlindness::SteppedSequential5Steps")
 type_colors = c("Steps" = "#260F99FF", "MIMS" = "#990F0FFF", 
-                "Activity counts" = "#6B990FFF", "log10 activity counts" = "#0F6B99")
+                "Activity counts" = "#6B990FFF")
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)     
@@ -73,7 +72,7 @@ plot_state_diff = function(res, bonf = FALSE) {
     scale_color_manual(values = type_colors) +
     theme_light(base_size = 14) +
     theme(legend.position = "none") +
-    facet_wrap(type_lab ~ ., scales = "free_x", nrow = 4)
+    facet_wrap(type_lab ~ ., scales = "free_x", nrow = 3)
   if (bonf) p = p + geom_text(aes(x = estimate, label = p_bonf), vjust = 1.4)
   p
 }
@@ -90,8 +89,7 @@ plot_state_diff(results_lms_rate_sens, bonf = TRUE)
 scale_volumes = function(d) {
   d |> 
     mutate(steps = steps / 1000, nhanes_mims = nhanes_mims / 1000,   # per 1000 steps / MIMS
-           ac = ac / 1e4,                                             # per 100,000 counts
-           log_ac = log_ac / 1000)                                    # per 1000 (sum of log10 counts per day)
+           ac = ac / 1e4)                                               # per 10,000 counts
 }
 
 make_rate_df = function(d) {
@@ -104,10 +102,7 @@ make_rate_df = function(d) {
            mv_rate_mims = mims_mv / actinet_mv,
            sed_rate_ac = ac_sed / actinet_sed,
            light_rate_ac = ac_light / actinet_light,
-           mv_rate_ac = ac_mv / actinet_mv,
-           sed_rate_logac = logac_sed / actinet_sed,      # mean log10(AC + 1) per minute in state
-           light_rate_logac = logac_light / actinet_light,
-           mv_rate_logac = logac_mv / actinet_mv) |> 
+           mv_rate_ac = ac_mv / actinet_mv) |> 
     scale_volumes()
 }
 
@@ -121,8 +116,7 @@ fit_rate_models = function(d, adjust = adjust_volume) {
   list(
     steps = map(states, ~fit(paste0(.x, "_rate_steps"), "steps")),
     mims  = map(states, ~fit(paste0(.x, "_rate_mims"), "nhanes_mims")),
-    ac    = map(states, ~fit(paste0(.x, "_rate_ac"), "ac")),
-    logac = map(states, ~fit(paste0(.x, "_rate_logac"), "log_ac"))
+    ac    = map(states, ~fit(paste0(.x, "_rate_ac"), "ac"))
   )
 }
 
@@ -145,9 +139,6 @@ m6 = mods$steps[[3]]
 m7 = mods$ac[[1]]
 m8 = mods$ac[[2]]
 m9 = mods$ac[[3]]
-m10 = mods$logac[[1]]
-m11 = mods$logac[[2]]
-m12 = mods$logac[[3]]
 
 # MIMS (sed, light, mv) then steps (sed, light, mv)
 stargazer::stargazer(m1, m2, m3, m4, m5, m6,
@@ -157,20 +148,18 @@ stargazer::stargazer(m1, m2, m3, m4, m5, m6,
                      out = here::here("tables", "state_rates_mims_steps.tex"))
 # (stargazer lists covariates in order of first appearance: ..., nhanes_mims, steps)
 
-# activity counts, log10 counts
-stargazer::stargazer(m7, m8, m9, m10, m11, m12, 
+# activity counts
+stargazer::stargazer(m7, m8, m9, 
                      single.row = TRUE, digits = 2, report= "vc*", apply.p = bonf_adj,
                      font.size = "small",
-                     covariate.labels = cov_labels(c("Activity counts (per 100,000)", 
-                                                     "log10 counts (per 1000)")),
-                     out = here::here("tables", "state_rates_ac_logac.tex"))
+                     covariate.labels = cov_labels("Activity counts (per 10,000)"),
+                     out = here::here("tables", "state_rates_ac.tex"))
 
 
 subj_sens |> 
   group_by(gender) |> 
   summarize(steps_mvpa = mean(steps_mv / actinet_mv, na.rm = TRUE),
-            ac_mvpa = mean(ac_mv / actinet_mv, na.rm = TRUE),
-            logac_mvpa = mean(logac_mv / actinet_mv, na.rm = TRUE))
+            ac_mvpa = mean(ac_mv / actinet_mv, na.rm = TRUE))
 
 subj_sens |> 
   group_by(gender) |> 

@@ -24,7 +24,7 @@ calc_by_age =
 
 
 means_df =
-  map_dfr(.x = subj %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac, log_ac) |> colnames(),
+  map_dfr(.x = subj %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac) |> colnames(),
           .f = calc_by_age, df = svy_df)
 
 # get smooths for means and confidence intervals
@@ -54,7 +54,7 @@ svy_df = svydesign(data=subj_sens, id=~masked_variance_pseudo_psu, strata=~maske
                    weights=~wt_4yr, nest=TRUE)    
 
 means_df =
-  map_dfr(.x = subj_sens %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac, log_ac) |> colnames(),
+  map_dfr(.x = subj_sens %>% dplyr::select(contains("actinet"), steps, nhanes_mims, ac) |> colnames(),
           .f = calc_by_age, df = svy_df)
 
 # get smooths for means and confidence intervals
@@ -110,12 +110,12 @@ p_sens =
 
 steps_mims_ac = 
   results %>%
-  filter(metric == "steps" | metric == "nhanes_mims" | metric == "ac" | metric == "log_ac") |> 
+  filter(metric == "steps" | metric == "nhanes_mims" | metric == "ac") |> 
   mutate(fitted_mean = case_when(
-    metric %in% c("steps", "nhanes_mims", "log_ac") ~ fitted_mean / 1000,
+    metric %in% c("steps", "nhanes_mims") ~ fitted_mean / 1000,
     metric == "ac" ~ fitted_mean / 10000
   )) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)", "Log AC (x1000)"))) |> 
+  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)"))) |> 
   ggplot(aes(x = age_in_years_at_screening, y = fitted_mean, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y", nrow = 1) +
   geom_line(linewidth = 1) +
@@ -170,13 +170,13 @@ p2 = subj_sens |>
   group_by(cat_age, gender) |> 
   mutate(weight = wt_4yr / sum(wt_4yr)) |>  # normalize wts for density 
   ungroup() |> 
-  pivot_longer(cols = c("nhanes_mims", "steps", "ac", "log_ac"), names_to = "metric") |> 
+  pivot_longer(cols = c("nhanes_mims", "steps", "ac"), names_to = "metric") |> 
   select(metric, value, cat_age, gender, weight) |> 
   mutate(value = case_when(
-    metric %in% c("steps", "nhanes_mims", "log_ac") ~ value / 1000,
+    metric %in% c("steps", "nhanes_mims") ~ value / 1000,
     metric == "ac" ~ value / 10000
   )) |> 
-  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac", "log_ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)", "Log AC (x1000)"))) |> 
+  mutate(metric = factor(metric, levels =c("steps", "nhanes_mims", "ac"), labels = c("Steps (x1000)", "MIMS (x1000)", "AC (x10000)"))) |> 
   ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
   facet_wrap(.~metric, nrow = 1, scales = "free_x") +
   geom_density_ridges(stat = "density", aes(height = after_stat(density), weight = weight),
@@ -258,13 +258,13 @@ results_sens |>
 
   
 
-## ---- activity counts and log10 activity counts ----
-## `results` (original-label subj) is used because ac / log_ac do not depend on the ActiNet labels
+## ---- activity counts ----
+## `results` (original-label subj) is used because ac does not depend on the ActiNet labels
 ac_panel = 
   results %>%
-  filter(metric %in% c("ac", "log_ac")) |> 
-  mutate(metric = factor(metric, levels = c("ac", "log_ac"), 
-                         labels = c("Activity counts", "log10 activity counts"))) |> 
+  filter(metric == "ac") |> 
+  mutate(metric = factor(metric, levels = "ac", 
+                         labels = "Activity counts")) |> 
   ggplot(aes(x = age_in_years_at_screening, y = fitted_mean,
              ymin = fitted_lb, ymax = fitted_ub, color = gender, fill = gender)) +
   facet_wrap(. ~ metric, scales = "free_y") +
@@ -287,10 +287,10 @@ ac_panel
 dev.off()
 
 p_ac_dist = subj |> 
-  pivot_longer(cols = c("ac", "log_ac"), names_to = "metric") |> 
+  pivot_longer(cols = "ac", names_to = "metric") |> 
   select(metric, value, cat_age, gender) |> 
-  mutate(metric = factor(metric, levels = c("ac", "log_ac"), 
-                         labels = c("Activity counts (x1000)", "log10 activity counts (x1000)"))) |> 
+  mutate(metric = factor(metric, levels = "ac", 
+                         labels = "Activity counts (x1000)")) |> 
   ggplot(aes(x = value/1000, y = cat_age, fill = gender, color = gender)) +
   facet_wrap(.~metric, nrow = 1, scales = "free_x") +
   geom_density_ridges(alpha = .75) +

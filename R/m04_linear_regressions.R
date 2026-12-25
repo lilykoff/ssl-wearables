@@ -9,6 +9,11 @@ subj = read_rds(here::here("results", "subj_df_include.rds"))
 with(subj, table(cat_age, cat_race, cat_bmi))
 with(subj, table(cat_age_coarse, cat_race, cat_bmi_coarse))
 
+subj = 
+  subj |> 
+  mutate(nhanes_mims = nhanes_mims / 1000,
+         steps = steps / 1000,
+         ac = ac / 10000)
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr_norm, nest=TRUE)   
 
@@ -19,7 +24,6 @@ fit_outcome = function(y) svyglm(as.formula(paste(y, "~", rhs)), design = svy_df
 model_steps  = fit_outcome("steps")
 model_mims   = fit_outcome("nhanes_mims")
 model_ac     = fit_outcome("ac")
-model_log_ac = fit_outcome("log_ac")
 
 term_labels = c("genderMale" = "Male",
                 "cat_age_coarse[30,40)" = "30-39",
@@ -61,16 +65,15 @@ coef_plot = function(model, title, scale = 1000, xlab_units = "x1000") {
 p_steps  = coef_plot(model_steps, "Steps")
 p_mims   = coef_plot(model_mims, "MIMS")
 p_ac     = coef_plot(model_ac, "Activity Counts", scale = 1e5, xlab_units = "x100,000")
-p_log_ac = coef_plot(model_log_ac, "log10 Activity Counts", scale = 1000, xlab_units = "x1000")
 
-for (m in list(model_steps, model_mims, model_ac, model_log_ac)) print(broom::tidy(m, conf.int = TRUE))
+for (m in list(model_steps, model_mims, model_ac)) print(broom::tidy(m, conf.int = TRUE))
 
 # png(here::here("figures", "linear_regs.png"), width = 12, height = 6, units = "in", res = 350)
 # p_mims + p_steps + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
 # dev.off()
 # 
 # png(here::here("figures", "linear_regs_ac.png"), width = 12, height = 6, units = "in", res = 350)
-# p_ac + p_log_ac + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
+# p_ac + plot_annotation(tag_levels = "A") + plot_layout(axes = "collect")
 # dev.off()
 
 cov_labels = c("Male", 
@@ -79,8 +82,8 @@ cov_labels = c("Male",
                "Non-Hispanic Black", "Hispanic", "Other race",
                "BMI Overweight/Obese")
 
-stargazer::stargazer(model_mims, model_steps, model_ac, model_log_ac, single.row = TRUE, digits = 1, ci = TRUE,
-                     font.size = "small", dep.var.labels = c("MIMS", "Steps", "AC", "log10 AC"), 
+stargazer::stargazer(model_mims, model_steps, model_ac, single.row = TRUE, digits = 1, ci = TRUE,
+                     font.size = "small", dep.var.labels = c("MIMS", "Steps", "AC"), 
                      covariate.labels = cov_labels,
                      out = here::here("tables", "linear_regs_mims_steps_ac.tex"))
 

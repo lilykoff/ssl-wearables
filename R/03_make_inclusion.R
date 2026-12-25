@@ -4,6 +4,40 @@ library(tidyverse)
 source(here::here("R", "reweight_accel.R"))
 source(here::here("R", "ac_helpers.R"))
 
+make_subj_incl = function(joined_summ, days_incl = 3) {
+  d = joined_summ |> 
+    filter(n_valid_days >= days_incl, age_in_years_at_screening >= 18) |> 
+    mutate(cat_race =
+             case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
+                       race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
+                       race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
+                       .default = "Other"),
+           cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other")),
+           cat_age = factor(cat_age, levels = c("[18,30)", "[30,40)", "[40,50)", 
+                                                "[50,60)", "[60,70)", "[70,80)", "[80,Inf]"),
+                            labels = c("[18,30)", "[30,40)", "[40,50)", 
+                                       "[50,60)", "[60,70)", "[70,80)", "80+")),
+           cat_age_coarse = case_when(
+             cat_age %in% c("[70,80)", "80+") ~ "70+",
+             .default = cat_age
+           ),
+           cat_bmi = factor(cat_bmi, levels = c("Underweight", "Normal", "Overweight", "Obese")), 
+           cat_bmi_coarse = case_when(
+             cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
+             cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
+             .default = cat_bmi
+           ),
+           cat_bmi_coarse = factor(cat_bmi_coarse, levels = c("Underweight/Normal", "Overweight/Obese")))
+  
+  # post-stratification for accelerometer non-participation: cycle x gender x race x age
+  # relative to ALL MEC-examined adults in `covars`
+  d = reweight_accel(d, full = covars)
+  d |> 
+    mutate(wt_4yr = if (use_reweight) wt_4yr_adj else wt_4yr_unadj,
+           wt_4yr_norm = if (use_reweight) wt_4yr_adj_norm else wt_4yr_unadj_norm) |> 
+    select(-wt_4yr_adj, -wt_4yr_adj_norm, -wt_2yr_unadj, -wt_2yr_adj)
+}
+
 # TRUE: wt_4yr / wt_4yr_norm are the accelerometer-nonparticipation-adjusted weights
 # (unadjusted versions are kept as wt_4yr_unadj / wt_4yr_unadj_norm)
 use_reweight = TRUE
@@ -99,39 +133,6 @@ write_rds(joined, here::here("results", "daily_df_joined.rds"))
 write_rds(joined_summ, here::here("results", "subj_df_joined.rds"))
 
 
-make_subj_incl = function(joined_summ) {
-  d = joined_summ |> 
-    filter(n_valid_days >= 3, age_in_years_at_screening >= 18) |> 
-    mutate(cat_race =
-             case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
-                       race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
-                       race_hispanic_origin %in% c("Other Hispanic", "Mexican American") ~ "Hispanic",
-                       .default = "Other"),
-           cat_race = factor(cat_race, levels = c("NH White", "NH Black", "Hispanic", "Other")),
-           cat_age = factor(cat_age, levels = c("[18,30)", "[30,40)", "[40,50)", 
-                                                "[50,60)", "[60,70)", "[70,80)", "[80,Inf]"),
-                            labels = c("[18,30)", "[30,40)", "[40,50)", 
-                                       "[50,60)", "[60,70)", "[70,80)", "80+")),
-           cat_age_coarse = case_when(
-             cat_age %in% c("[70,80)", "80+") ~ "70+",
-             .default = cat_age
-           ),
-           cat_bmi = factor(cat_bmi, levels = c("Underweight", "Normal", "Overweight", "Obese")), 
-           cat_bmi_coarse = case_when(
-             cat_bmi %in% c("Underweight", "Normal") ~ "Underweight/Normal",
-             cat_bmi %in% c("Overweight", "Obese") ~ "Overweight/Obese",
-             .default = cat_bmi
-           ),
-           cat_bmi_coarse = factor(cat_bmi_coarse, levels = c("Underweight/Normal", "Overweight/Obese")))
-  
-  # post-stratification for accelerometer non-participation: cycle x gender x race x age
-  # relative to ALL MEC-examined adults in `covars`
-  d = reweight_accel(d, full = covars)
-  d |> 
-    mutate(wt_4yr = if (use_reweight) wt_4yr_adj else wt_4yr_unadj,
-           wt_4yr_norm = if (use_reweight) wt_4yr_adj_norm else wt_4yr_unadj_norm) |> 
-    select(-wt_4yr_adj, -wt_4yr_adj_norm, -wt_2yr_unadj, -wt_2yr_adj)
-}
 
 subj_incl = make_subj_incl(joined_summ)
 
