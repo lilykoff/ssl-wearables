@@ -6,8 +6,8 @@ library(survey)
 rm(list = ls())
 dir.create(here::here("tables"), showWarnings = FALSE)
 # weights wt_4yr are the accelerometer-nonparticipation-adjusted weights (03_make_inclusion.R)
-subj = read_rds(here::here("results", "subj_df_include.rds"))        # ORIGINAL ActiNet labels
-subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))  # MODIFIED ActiNet labels (primary)
+# ActiNet MODIFIED labels (primary). The original-ActiNet sensitivity analysis is in m12_sensitivity_actinet_original.R
+subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))
 
 # Should the rate models control for the person's total volume (steps / MIMS / AC)?
 # set FALSE to drop it.
@@ -29,15 +29,12 @@ paletteer_d("colorBlindness::SteppedSequential5Steps")
 type_colors = c("Steps" = "#260F99FF", "MIMS" = "#990F0FFF", 
                 "Activity counts" = "#6B990FFF")
 
-svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
-                   weights=~wt_4yr, nest=TRUE)     
-
 svy_df_sens = svydesign(data=subj_sens, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)     
 
 
 # outcome per minute in state = (state-specific total) / (minutes in state)
-run_svylm = function(type = "steps", state = "sed", df = svy_df, adjust = adjust_volume) {
+run_svylm = function(type = "steps", state = "sed", df = svy_df_sens, adjust = adjust_volume) {
   info = outcome_info |> filter(type == !!type)
   outcome_var = paste0(info$prefix, state)
   pred_var = paste0("actinet_", state)
@@ -51,7 +48,6 @@ run_svylm = function(type = "steps", state = "sed", df = svy_df, adjust = adjust
 
 grid = expand_grid(type = outcome_info$type, state = states)
 
-# results_lms_rate = pmap_dfr(grid, run_svylm, df = svy_df)
 results_lms_rate_sens = pmap_dfr(grid, run_svylm, df = svy_df_sens)
 
 plot_state_diff = function(res, bonf = FALSE) {
@@ -126,7 +122,7 @@ base_labels = c("Male", "Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age
                 "BMI Overweight/Obese", "Non-Hispanic Black", "Hispanic", "Other race")
 cov_labels = function(volume_label) c(base_labels, if (adjust_volume) volume_label)
 
-### modified actinet --primary  
+### ActiNet modified (primary)
 mods = fit_rate_models(subj_sens)
 
 m1 = mods$mims[[1]]
