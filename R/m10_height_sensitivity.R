@@ -38,23 +38,7 @@ model_mims_h = svyglm(nhanes_mims ~ gender + cat_age_coarse + cat_race + cat_bmi
 
 broom::tidy(model_steps_h, conf.int = TRUE)
 broom::tidy(model_mims_h, conf.int = TRUE)
-group_by(cat_age, gender) |> 
-  mutate(weight = wt_4yr / sum(wt_4yr)) |>  # normalize wts for density 
-  ungroup() |>
-  pivot_longer(cols = contains("actinet")) |> 
-  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
-  select(name, value, cat_age, gender, weight) |> 
-  mutate(name = factor(name, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
-                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
-  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
-  facet_wrap(.~name, nrow = 1, scales = "free_x") +
-  geom_density_ridges(stat = "density", aes(height = after_stat(density), weight = weight),
-                      bounds = c(0, Inf), alpha = 0.75) +
-  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
-  theme(legend.position = "bottom") +
-  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
-  labs(title = "Survey-Weighted Distributions of Mean Daily ActiNet Predictions by Age and Sex", y = "Age")
+
 
 p_h = 
   subj_h |> 
@@ -97,7 +81,7 @@ svy_df = svydesign(data = subj_mod, id = ~masked_variance_pseudo_psu,
                    strata = ~masked_variance_pseudo_stratum,
                    weights = ~wt_4yr, nest = TRUE)
 
-outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity counts (x10,000)")
+outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity counts (x100,000)")
 out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)  # decimals shown in the compact table
 
 ## ---------------------------------------------------------------------------

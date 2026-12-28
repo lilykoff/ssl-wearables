@@ -6,6 +6,10 @@ library(survey)
 rm(list = ls())
 theme_set(theme_light(base_size = 14))
 dir.create(here::here("tables"), showWarnings = FALSE)
+bonf_k = 9
+bonf_adj = function(x) (x * bonf_k)
+
+
 # ActiNet MODIFIED labels (primary). The original-ActiNet moditivity analysis is in m12_moditivity_actinet_original.R
 subj_mod = read_rds(here::here("results", "subj_df_include_mod.rds"))
 
@@ -28,11 +32,10 @@ outcome_info = tribble(
   "mims",   "mims_",   "nhanes_mims", "MIMS",
   "ac",     "ac_",     "ac",          "Activity Counts"
 )
-# change colors 
-paletteer_d("colorBlindness::SteppedSequential5Steps")
-paletteer_d("colorBlindness::paletteMartin")
 
 
+# paletteer_d("colorBlindness::SteppedSequential5Steps")
+# paletteer_d("colorBlindness::paletteMartin")
 type_colors = c("Steps" = "#DB6D00FF", "MIMS" = "#006DDBFF", 
                 "Activity Counts" = "#490092FF")
 
@@ -137,8 +140,6 @@ m7 = mods$ac[[1]]
 m8 = mods$ac[[2]]
 m9 = mods$ac[[3]]
 
-bonf_k = 9
-bonf_adj = function(x) (x * bonf_k)
 
 
 stargazer::stargazer(m4, m5, m6, m1, m2, m3, m7, m8, m9,

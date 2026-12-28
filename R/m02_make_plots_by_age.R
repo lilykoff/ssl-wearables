@@ -142,34 +142,34 @@ dev.off()
 # numbers for manuscript
 ###########
 
-results_mod |> 
+means_df_mod |> 
   filter(metric == "actinet_mv", age_in_years_at_screening %in% c(20, 80)) 
 
-results_mod |> 
+means_df_mod |> 
   filter(metric == "actinet_sleep") |> 
   group_by(gender) |> 
   summarize(min = min(fitted_mean), 
             age = age_in_years_at_screening[fitted_mean == min])
 
-results_mod |> 
+means_df_mod|> 
   filter(metric == "actinet_sleep") |> 
   group_by(gender) |> 
   summarize(max = max(fitted_mean), 
             age = age_in_years_at_screening[fitted_mean == max])
 
-results_mod |> 
+means_df_mod |> 
   filter(metric == "actinet_light") |> 
   group_by(gender) |> 
   summarize(max = max(fitted_mean), 
             age = age_in_years_at_screening[fitted_mean == max])
 
-results_mod |> 
+means_df_mod |> 
   filter(metric == "actinet_light") |> 
   group_by(gender) |> 
   summarize(max = min(fitted_mean), 
             age = age_in_years_at_screening[fitted_mean == max])
 
-results_mod |> 
+means_df_mod |> 
   filter(metric == "actinet_light", gender == "Male") |> arrange((fitted_mean))
 
 results_mod |> 

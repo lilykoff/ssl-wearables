@@ -1,8 +1,9 @@
-## moditivity analysis: relax inclusion to >= 1 valid day (main = >= 3 valid days)
+## sensitivity analysis: relax inclusion to >= 1 valid day (main = >= 3 valid days)
 ## adults only, same valid day definition (valid_day_key.rds), modified actinet only
 ## reruns: 1. linear regressions (m04), 2. twofold decompositions (m07), 3. state regressions (m08)
 library(tidyverse)
 library(survey)
+library(gtsummary)
 rm(list = ls())
 theme_set(theme_light(base_size = 14))
 force = FALSE
@@ -10,7 +11,7 @@ force = FALSE
 
 
 
-if (!file.exists(here::here("subj_df_include_mod_1d.rds")) || force) {
+if (!file.exists(here::here("subj_df_include_mod_1day.rds")) || force) {
   use_reweight = TRUE
   source(here::here("R", "ac_helpers.R"))
   make_subj_incl = function(joined_summ, days_incl = 3) {
@@ -73,9 +74,9 @@ if (!file.exists(here::here("subj_df_include_mod_1d.rds")) || force) {
   valid_mod =
     summaries |>
     inner_join(valid_key, by = join_by(SEQN, PAXDAYM)) |>
-    select(SEQN, PAXDAYM, contains("mod"), contains("nhanes"), steps) |>
-    rename_with(.cols = contains("mod"), ~sub("\\_mod.*", "", .x)) |> 
-    left_join(ac_daily)
+    left_join(ac_daily) |> 
+    select(SEQN, PAXDAYM, contains("mod"), contains("nhanes"), steps, ac) |>
+    rename_with(.cols = contains("mod"), ~sub("\\_mod.*", "", .x)) 
   
   valid_summarized =
     valid_mod |>
@@ -127,10 +128,17 @@ writeLines(as.character(table1), here::here("tables", "table1_1d.tex"))
 # 1. linear regressions
 ###########
 
+subj_1d_scaled = 
+  subj_1d |> 
+  mutate(nhanes_mims = nhanes_mims / 1000,
+         steps = steps / 1000,
+         ac = ac / 10^5)
+svy_1d_scaled = svydesign(data=subj_1d_scaled, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                   weights=~wt_4yr, nest=TRUE)  
 svy_1d = svydesign(data=subj_1d, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr, nest=TRUE)  
 rhs = "gender + cat_age_coarse + cat_race + cat_bmi_coarse"
-fit_outcome = function(y) svyglm(as.formula(paste(y, "~", rhs)), design = svy_1d)
+fit_outcome = function(y) svyglm(as.formula(paste(y, "~", rhs)), design = svy_1d_scaled)
 
 model_steps  = fit_outcome("steps")
 model_mims   = fit_outcome("nhanes_mims")
@@ -272,13 +280,6 @@ stargazer::stargazer(m4, m5, m6, m1, m2, m3, m7, m8, m9,
 ### nested regressions 
 ## update df with scaling 
 
-subj1d_scaled = 
-  subj_1d |> 
-  mutate(nhanes_mims = nhanes_mims / 1000,
-         steps = steps / 1000,
-         ac = ac / 10^5)
-svy_1d = svydesign(data=subj1d_scaled, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
-                   weights=~wt_4yr_norm, nest=TRUE)  
 
 outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity Counts (x100,000)")
 out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)  # decimals shown in the compact table
@@ -292,7 +293,7 @@ rhs = c("M1: Sex only"                = "gender",
         "M3: + Time in activity state" = "gender + cat_age_coarse + cat_bmi_coarse + cat_race + actinet_sed + actinet_light + actinet_mv")
 
 
-fit_one = function(y, f) svyglm(as.formula(paste(y, "~", f)), design = svy_1d, family = gaussian())
+fit_one = function(y, f) svyglm(as.formula(paste(y, "~", f)), design = svy_1d_scaled, family = gaussian())
 
 # Bonferroni: p-values x k (capped at 1) and CIs at level 1 - 0.05/k, t quantile with the design df.
 # `k` is the number of tests in the family (stated at each use below).
@@ -308,7 +309,7 @@ sex_tab = expand_grid(y = names(outcomes), model = names(rhs)) |>
   mutate(fit = map2(y, model, ~fit_one(.x, rhs[[.y]])),
          # family: 3 outcomes x 3 models = 9 tests (Bonferroni CIs and p-values)
          res = map(fit, ~broom::tidy(.x) |> filter(term == "genderMale") |>
-                     add_bonf(k = length(outcomes) * length(rhs), df = degf(svy_1d)))) |>
+                     add_bonf(k = length(outcomes) * length(rhs), df = degf(svy_1d_scaled)))) |>
   select(-fit) |>
   unnest(res) |>
   mutate(outcome = factor(outcomes[y], levels = outcomes),

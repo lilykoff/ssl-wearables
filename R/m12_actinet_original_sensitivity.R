@@ -110,15 +110,6 @@ fit_rate_models = function(d, adjust = adjust_volume) {
 }
 
 
-mods = list(
-  steps = map(states, ~fit_rate(paste0(.x, "_rate_steps"), "steps")),
-  mims  = map(states, ~fit_rate(paste0(.x, "_rate_mims"), "nhanes_mims")),
-  ac    = map(states, ~fit_rate(paste0(.x, "_rate_ac"), "ac"))
-)
-
-
-
-
 base_labels = c("Male", "Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age 70+",
                 "BMI Overweight/Obese", "Non-Hispanic Black", "Hispanic", "Other race")
 cov_labels = function(volume_label) c(base_labels, if (adjust_volume) volume_label)
