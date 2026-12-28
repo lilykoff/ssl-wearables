@@ -1,9 +1,5 @@
 ## Sensitivity analysis: ORIGINAL ActiNet labels
-## The primary analyses (mxx_nested_regressions.R, m08_state_regressions.R) use ActiNet modified
-## (ActiNet sleep + NHANES wake -> sedentary; results/subj_df_include_sens.rds).
-## Here the same models are refit with the original ActiNet labels (results/subj_df_include.rds).
-## Light and MVPA time are identical under both labels; only sleep / sedentary differ.
-## All tables are written to tables/ with the prefix "sens_actinet_orig_".
+
 library(tidyverse)
 library(survey)
 rm(list = ls())
@@ -19,12 +15,12 @@ subj = read_rds(here::here("results", "subj_df_include.rds"))
 subj_nest = subj |>
   mutate(steps = steps / 1000,              # thousands of steps per day
          nhanes_mims = nhanes_mims / 1000,  # thousands of MIMS per day
-         ac = ac / 10000)                   # ten-thousands of activity counts per day
+         ac = ac / 10^5)                   # ten-thousands of activity counts per day
 
 svy_nest = svydesign(data = subj_nest, id = ~masked_variance_pseudo_psu,
                      strata = ~masked_variance_pseudo_stratum, weights = ~wt_4yr, nest = TRUE)
 
-outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity counts (x10,000)")
+outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity Counts (x10^5)")
 out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)
 
 rhs = c("M1: Sex only"                 = "gender",
@@ -85,38 +81,50 @@ bonf_k = 9              # 3 outcomes (steps, MIMS, AC) x 3 states
 bonf_adj = function(x) (x * bonf_k)
 states = c("sed", "light", "mv")
 
-rate_df = subj |>
-  mutate(sed_rate_steps = steps_sed / actinet_sed,
-         light_rate_steps = steps_light / actinet_light,
-         mv_rate_steps = steps_mv / actinet_mv,
-         sed_rate_mims = mims_sed / actinet_sed,
-         light_rate_mims = mims_light / actinet_light,
-         mv_rate_mims = mims_mv / actinet_mv,
-         sed_rate_ac = ac_sed / actinet_sed,
-         light_rate_ac = ac_light / actinet_light,
-         mv_rate_ac = ac_mv / actinet_mv,
-         steps = steps / 1000, nhanes_mims = nhanes_mims / 1000, ac = ac / 1e4)
 
-svy_rate = svydesign(data = rate_df, id = ~masked_variance_pseudo_psu,
-                     strata = ~masked_variance_pseudo_stratum, weights = ~wt_4yr, nest = TRUE)
-
-fit_rate = function(y, vol) {
-  rhs = paste(c("gender", "cat_age_coarse", "cat_bmi_coarse", "cat_race", if (adjust_volume) vol), collapse = " + ")
-  svyglm(as.formula(paste(y, "~", rhs)), design = svy_rate, family = gaussian())
+make_rate_df = function(d) {
+  d |> 
+    mutate(sed_rate_steps = steps_sed / actinet_sed,
+           light_rate_steps = steps_light / actinet_light,
+           mv_rate_steps = steps_mv / actinet_mv,
+           sed_rate_mims = mims_sed / actinet_sed,
+           light_rate_mims = mims_light / actinet_light,
+           mv_rate_mims = mims_mv / actinet_mv,
+           sed_rate_ac = ac_sed / actinet_sed,
+           light_rate_ac = ac_light / actinet_light,
+           mv_rate_ac = ac_mv / actinet_mv) 
 }
+
+fit_rate_models = function(d, adjust = adjust_volume) {
+  des = svydesign(data = make_rate_df(d), id=~masked_variance_pseudo_psu, 
+                  strata=~masked_variance_pseudo_stratum, weights=~wt_4yr, nest=TRUE)
+  fit = function(y, vol) {
+    rhs = paste(c("gender", "cat_age_coarse", "cat_bmi_coarse", "cat_race", if (adjust) vol), collapse = " + ")
+    svyglm(as.formula(paste(y, "~", rhs)), design = des, family = gaussian())
+  }
+  list(
+    steps = map(states, ~fit(paste0(.x, "_rate_steps"), "steps")),
+    mims  = map(states, ~fit(paste0(.x, "_rate_mims"), "nhanes_mims")),
+    ac    = map(states, ~fit(paste0(.x, "_rate_ac"), "ac"))
+  )
+}
+
+
 mods = list(
   steps = map(states, ~fit_rate(paste0(.x, "_rate_steps"), "steps")),
   mims  = map(states, ~fit_rate(paste0(.x, "_rate_mims"), "nhanes_mims")),
   ac    = map(states, ~fit_rate(paste0(.x, "_rate_ac"), "ac"))
 )
 
+
+
+
 base_labels = c("Male", "Age 30-39", "Age 40-49", "Age 50-59", "Age 60-69", "Age 70+",
                 "BMI Overweight/Obese", "Non-Hispanic Black", "Hispanic", "Other race")
 cov_labels = function(volume_label) c(base_labels, if (adjust_volume) volume_label)
 
-# MIMS (sed, light, mv) then steps (sed, light, mv)
 
-mods = fit_rate_models(subj_1d)
+mods = fit_rate_models(subj)
 
 m1 = mods$mims[[1]]
 m2 = mods$mims[[2]]
@@ -129,19 +137,19 @@ m7 = mods$ac[[1]]
 m8 = mods$ac[[2]]
 m9 = mods$ac[[3]]
 
-# MIMS (sed, light, mv) then steps (sed, light, mv)
-stargazer::stargazer(m1, m2, m3, m4, m5, m6,
+
+
+
+stargazer::stargazer(m4, m5, m6, m1, m2, m3, m7, m8, m9,
                      single.row = TRUE, digits = 1, report= "vc*", apply.p = bonf_adj,
                      font.size = "small",
-                     covariate.labels = cov_labels(c("MIMS (per 1000)", "Steps (per 1000)")),
-                     out = here::here("tables", "sens_actinet_orig_state_rates_mims_steps.tex"))
+                     dep.var.labels.include = FALSE,
+                     column.labels = c("Steps (sed)", "Steps (light)", "Steps (MVPA)", "MIMS (sed)", "MIMS (light)", "MIMS (MVPA)", 
+                                       "AC (sed)", "AC (light)", "AC (MVPA)"),
+                     out = here::here("tables", "state_rates_steps_mims_ac_orig.tex"))
 
 
-# activity counts
-stargazer::stargazer(m7, m8, m9, 
-                     single.row = TRUE, digits = 2, report= "vc*", apply.p = bonf_adj,
-                     font.size = "small",
-                     covariate.labels = cov_labels("Activity counts (per 10,000)"),
-                     out = here::here("tables", "sens_actinet_orig_state_rates_ac.tex"))
+
+
 
 

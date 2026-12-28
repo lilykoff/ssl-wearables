@@ -100,7 +100,7 @@ if (!file.exists(here::here("results", "models", "fosr_ac.rds")) || force ) {
 
 mims_coef = model_fit$tidy_df
 steps_coef = model_fit_steps$tidy_df
-ac_coef = model_fit_ac$tidy_df
+ac_coef = model_fit_ac$tidy_df 
 # paletteer_d("colorBlindness::Blue2DarkRed12Steps")
 
 p_mims =
@@ -111,7 +111,7 @@ p_mims =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS") +
+  labs(x = "Time of Day", y = "Male minus Female", title = "Difference in MIMS") +
   scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -126,7 +126,7 @@ p_steps =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps") +
+  labs(x = "Time of Day", y = "Male minus Female", title = "Difference in Steps") +
   scale_y_continuous(breaks = seq(-2, 10, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -141,13 +141,13 @@ p_ac =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Activity Counts per Minute: Male minus Female", title = "Difference in Activity Counts") +
+  labs(x = "Time of Day", y = "Male minus Female", title = "Difference in Activity Counts") +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                     name = "Confidence Band Type")  +
   theme(legend.position = "bottom")
 
-p_steps + p_mims + p_ac + plot_layout(guides = "collect") & theme(legend.position = "bottom")
+p_steps + p_mims + p_ac + plot_layout(guides = "collect", axes = "collect") & theme(legend.position = "bottom")
 
 ## show intercepts 
 
@@ -159,7 +159,7 @@ p_mims_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute", title = "Daily MIMS: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "MIMS: Functional Intercept") +
   # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -174,7 +174,7 @@ p_steps_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Steps per Minute", title = "Daily Steps: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Steps: Functional Intercept") +
   scale_y_continuous(breaks = seq(-2, 12, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -189,14 +189,14 @@ p_ac_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Activity Counts per Minute", title = "Daily Activity Counts: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Activity Counts: Functional Intercept") +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                     name = "Confidence Band Type")  +
   theme(legend.position = "bottom")
 
 png(here::here("figures", "fosr_res.png"), width = 12, height = 10, units = "in", res = 350)
-p_mims + p_steps + p_ac + p_mims_int + p_steps_int + p_ac_int + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
+p_steps + p_mims + p_ac + p_steps_int + p_mims_int + p_ac_int + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
 
 ## supplement fig 
@@ -214,7 +214,7 @@ p_mims_supp =
   geom_line(linewidth = 1.1) +
   facet_wrap(.~var_name, nrow = 2) +
   scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
-  labs(x = "Time of Day", y = "MIMS per Minute: Male minus Female", title = "Difference in MIMS") +
+  labs(x = "Time of Day", y = "Male minus Female", title = "Difference in MIMS") +
   scale_y_continuous(breaks = seq(-10, 10, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -235,7 +235,7 @@ p_steps_supp =
     geom_line(linewidth = 1.1) +
     facet_wrap(.~var_name, nrow = 2) +
     scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
-    labs(x = "Time of Day", y = "Steps per Minute: Male minus Female", title = "Difference in Steps") +
+    labs(x = "Time of Day", y = "Male minus Female", title = "Difference in Steps") +
     scale_y_continuous(breaks = seq(-10, 10, 2)) +
     geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
     scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -257,7 +257,7 @@ p_ac_supp =
     geom_line(linewidth = 1.1) +
     facet_wrap(.~var_name, nrow = 2) +
     scale_x_continuous(breaks = seq(120, 1440, 360), labels = c("02:00", "08:00", "14:00", "20:00")) +
-    labs(x = "Time of Day", y = "Activity Counts per Minute: Male minus Female", title = "Difference in Activity Counts") +
+    labs(x = "Time of Day", y = "Male minus Female", title = "Difference in Activity Counts") +
     geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
     scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                       name = "Confidence Band Type")  +

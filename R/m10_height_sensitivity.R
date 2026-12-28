@@ -1,56 +1,35 @@
 ## sensitivity analysis: add height (standing_height_cm) to the main models
-## 1. linear regressions (m04), 2. decompositions (m07), 3. state regressions (m08)
+## 1. linear regressions (m04), 3. state regressions (m08)
 ## uses modified actinet (primary), same set up as the original scripts otherwise
 library(tidyverse)
 library(survey)
-theme_set(theme_light(base_size = 14))
-force = FALSE
 rm(list = ls())
-if(!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
+theme_set(theme_light(base_size = 14))
+dir.create(here::here("tables"), showWarnings = FALSE)
 
-overall_table = function(x) {
-  est <- unlist(x$overall)
-  out <- data.frame(
-    term = names(est),
-    estimate = unname(est),
-    pct_of_gap = 100 * unname(est) / x$gaps$gap
-  )
-  if (!is.null(x$bootstraps)) {
-    bs <- x$bootstraps$overall
-    bs$term <- rownames(bs)
-    out <- merge(out, bs, by = "term", sort = FALSE)
-  }
-  gap_row <- data.frame(term = "gap", estimate = x$gaps$gap, pct_of_gap = 100)
-  if (!is.null(x$bootstraps)) {
-    g <- x$bootstraps$gaps["gap", ]
-    gap_row <- cbind(gap_row, g)
-  }
-  rbind(gap_row, out)
-}
 
 #### read in data
-
-subj_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))
+subj_mod = read_rds(here::here("results", "subj_df_include_mod.rds"))
 
 
 ## height centered at the weighted mean and scaled so coefficients are per 10 cm
 subj_h =
-  subj_sens |>
+  subj_mod |>
   mutate(height_cent = (standing_height_cm -
                           weighted.mean(standing_height_cm, w = wt_4yr_norm, na.rm = TRUE)) / 10)
 
-## how many are missing height? these drop out of every model below
+## how many are missing height? 
 nrow(subj_h)
 sum(is.na(subj_h$standing_height_cm))
 with(subj_h, table(gender, missing_height = is.na(standing_height_cm)))
+with(subj_h, table(missing_bmi = is.na(cat_bmi_coarse), missing_height = is.na(standing_height_cm)))
 
 ###########
 # 1. linear regressions
 ###########
 
-## design built on everyone, svyglm drops rows w/ missing height
 svy_h = svydesign(data=subj_h, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
-                  weights=~wt_4yr_norm, nest=TRUE)
+                  weights=~wt_4yr, nest=TRUE)
 
 model_steps_h = svyglm(steps ~ gender + cat_age_coarse + cat_race + cat_bmi_coarse + height_cent,
                        design = svy_h)
@@ -59,13 +38,44 @@ model_mims_h = svyglm(nhanes_mims ~ gender + cat_age_coarse + cat_race + cat_bmi
 
 broom::tidy(model_steps_h, conf.int = TRUE)
 broom::tidy(model_mims_h, conf.int = TRUE)
+group_by(cat_age, gender) |> 
+  mutate(weight = wt_4yr / sum(wt_4yr)) |>  # normalize wts for density 
+  ungroup() |>
+  pivot_longer(cols = contains("actinet")) |> 
+  filter(grepl("sleep|sed|light|mv", name) & !grepl("step", name)) |> 
+  select(name, value, cat_age, gender, weight) |> 
+  mutate(name = factor(name, levels = c("actinet_sleep", "actinet_sed", "actinet_light", "actinet_mv"),
+                       labels = c("Sleep", "Sedentary", "Light", "Moderate-vigorous"))) |> 
+  ggplot(aes(x = value, y= cat_age, fill = gender, color = gender)) +
+  facet_wrap(.~name, nrow = 1, scales = "free_x") +
+  geom_density_ridges(stat = "density", aes(height = after_stat(density), weight = weight),
+                      bounds = c(0, Inf), alpha = 0.75) +
+  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  theme(legend.position = "bottom") +
+  scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), name = "Hours Per Day") +
+  labs(title = "Survey-Weighted Distributions of Mean Daily ActiNet Predictions by Age and Sex", y = "Age")
 
-subj_h |> 
-  ggplot(aes(x = standing_height_cm, fill = gender, color = gender)) +
-  geom_density()
+p_h = 
+  subj_h |> 
+  filter(!is.na(standing_height_cm)) |> 
+  group_by(gender) |> 
+  mutate(weight = wt_4yr / sum(wt_4yr)) |>  # normalize wts for density 
+  ungroup() |> 
+  ggplot(aes(x = standing_height_cm * 0.3937008, fill = gender, color = gender)) +
+  # geom_density(alpha = 0.5) + 
+  geom_density(stat = "density", aes(weight = weight), alpha = 0.5) +
+  labs(x = "Height (ft)", y = "Density", title = "Survey-Weighted Density of Height by Sex") +
+  scale_fill_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  scale_color_manual(values = c("#FFAD72FF","#264DFFFF"), name = "Sex") +
+  theme(legend.position = "bottom") +
+  scale_x_continuous(breaks = seq(54, 78, 3),
+                     labels = seq(4.5, 6.5, 0.25))
+  
 
-# write_rds(list(steps = model_steps_h, mims = model_mims_h),
-#           here::here("results", "models", "linear_regs_height.rds"))
+png(here::here("figures", "height_by_sex.png"), width = 10, height = 6, units = "in", res = 350)
+p_h
+dev.off()
 
 stargazer::stargazer(model_mims_h, model_steps_h, single.row = TRUE, digits = 1, ci = TRUE,
                      font.size = "small",
@@ -74,20 +84,16 @@ stargazer::stargazer(model_mims_h, model_steps_h, single.row = TRUE, digits = 1,
                                           "Age 50-59", "Age 60-69", "Age 70+",
                                           "Non-Hispanic Black", "Hispanic", "Other race",
                                           "BMI Overweight/Obese", "Height (per 10 cm)"))
-
-
-dir.create(here::here("tables"), showWarnings = FALSE)
-
-# rescale outcomes so coefficients are in interpretable units
-subj_sens = subj_sens |>
-  mutate(steps = steps / 1000,              # thousands of steps per day
-         nhanes_mims = nhanes_mims / 1000,  # thousands of MIMS per day
-         ac = ac / 10000,
+###########
+# nested regressions 
+##########
+subj_mod = subj_mod |>
+  mutate(steps = steps / 1000,              
+         nhanes_mims = nhanes_mims / 1000,  
+         ac = ac / 100000,
          height_cent = (standing_height_cm -
-                                 weighted.mean(standing_height_cm, w = wt_4yr_norm, na.rm = TRUE)) / 10)
-                     # ten-thousands of activity counts per day
-
-svy_df = svydesign(data = subj_sens, id = ~masked_variance_pseudo_psu,
+                          weighted.mean(standing_height_cm, w = wt_4yr_norm, na.rm = TRUE)) / 10)
+svy_df = svydesign(data = subj_mod, id = ~masked_variance_pseudo_psu,
                    strata = ~masked_variance_pseudo_stratum,
                    weights = ~wt_4yr, nest = TRUE)
 

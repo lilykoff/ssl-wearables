@@ -19,7 +19,7 @@ subj =
          ac = ac / 100000)
 
 svy_df = svydesign(data=subj, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
-                   weights=~wt_4yr_norm, nest=TRUE)   
+                   weights=~wt_4yr, nest=TRUE)   
 
 ## models: same covariates for every outcome
 rhs = "gender + cat_age_coarse + cat_race + cat_bmi_coarse"

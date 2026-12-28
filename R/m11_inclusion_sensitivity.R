@@ -1,16 +1,16 @@
-## sensitivity analysis: relax inclusion to >= 1 valid day (main = >= 3 valid days)
+## moditivity analysis: relax inclusion to >= 1 valid day (main = >= 3 valid days)
 ## adults only, same valid day definition (valid_day_key.rds), modified actinet only
 ## reruns: 1. linear regressions (m04), 2. twofold decompositions (m07), 3. state regressions (m08)
 library(tidyverse)
 library(survey)
+rm(list = ls())
 theme_set(theme_light(base_size = 14))
 force = FALSE
 
-if(!dir.exists(here::here("results", "models"))) dir.create(here::here("results", "models"))
 
 
 
-if (!file.exists(here::here("subj_df_include_sens_1d.rds")) || force) {
+if (!file.exists(here::here("subj_df_include_mod_1d.rds")) || force) {
   use_reweight = TRUE
   source(here::here("R", "ac_helpers.R"))
   make_subj_incl = function(joined_summ, days_incl = 3) {
@@ -70,15 +70,15 @@ if (!file.exists(here::here("subj_df_include_sens_1d.rds")) || force) {
   
   
   ## valid days only 
-  valid_sens =
+  valid_mod =
     summaries |>
     inner_join(valid_key, by = join_by(SEQN, PAXDAYM)) |>
-    select(SEQN, PAXDAYM, contains("v3"), contains("nhanes"), steps) |>
-    rename_with(.cols = contains("v3"), ~sub("v3.*", "", .x)) |> 
+    select(SEQN, PAXDAYM, contains("mod"), contains("nhanes"), steps) |>
+    rename_with(.cols = contains("mod"), ~sub("\\_mod.*", "", .x)) |> 
     left_join(ac_daily)
   
   valid_summarized =
-    valid_sens |>
+    valid_mod |>
     group_by(SEQN) |>
     summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
               n_valid_days = n(),
@@ -88,12 +88,12 @@ if (!file.exists(here::here("subj_df_include_sens_1d.rds")) || force) {
   
   subj_1d = make_subj_incl(valid_summarized, days_incl = 1)
   
-  write_rds(subj_1d, here::here("results", "subj_df_include_sens_1day.rds"))
+  write_rds(subj_1d, here::here("results", "subj_df_include_mod_1day.rds"))
   
-} else subj_1d = read_rds(here::here("results", "subj_df_include_sens_1day.rds"))
+} else subj_1d = read_rds(here::here("results", "subj_df_include_mod_1day.rds"))
 
 ## how many added vs main (>= 3 days)?
-subj_main = read_rds(here::here("results", "subj_df_include_sens.rds"))
+subj_main = read_rds(here::here("results", "subj_df_include_mod.rds"))
 nrow(subj_main)
 nrow(subj_1d)
 nrow(subj_1d) - nrow(subj_main)
@@ -127,7 +127,8 @@ writeLines(as.character(table1), here::here("tables", "table1_1d.tex"))
 # 1. linear regressions
 ###########
 
-
+svy_1d = svydesign(data=subj_1d, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                   weights=~wt_4yr, nest=TRUE)  
 rhs = "gender + cat_age_coarse + cat_race + cat_bmi_coarse"
 fit_outcome = function(y) svyglm(as.formula(paste(y, "~", rhs)), design = svy_1d)
 
@@ -153,8 +154,9 @@ cov_labels = c("Male",
                "Non-Hispanic Black", "Hispanic", "Other race",
                "BMI Overweight/Obese")
 
-stargazer::stargazer(model_mims, model_steps, model_ac, single.row = TRUE, digits = 1, ci = TRUE,
-                     font.size = "small", dep.var.labels = c("MIMS", "Steps", "AC"), 
+stargazer::stargazer(model_steps, model_mims, model_ac, single.row = TRUE, digits = 1, ci = TRUE,
+                     font.size = "small",  dep.var.labels.include = FALSE,
+                     column.labels = c("Steps", "MIMS", "AC"), 
                      covariate.labels = cov_labels,
                      out = here::here("tables", "linear_regs_mims_steps_ac_1d.tex"))
 
@@ -194,7 +196,7 @@ run_svylm = function(type = "steps", state = "sed", df = svy_df, adjust = adjust
 grid = expand_grid(type = outcome_info$type, state = states)
 
 
-results_lms_rate_sens = pmap_dfr(grid, run_svylm, df = svy_1d)
+results_lms_rate_mod = pmap_dfr(grid, run_svylm, df = svy_1d)
 
 min_p = function(p) {
   p = pmin(p, 1)
@@ -203,12 +205,7 @@ min_p = function(p) {
 
 
 ## ---- final tables ----
-# volume variables are rescaled so coefficients are readable
-scale_volumes = function(d) {
-  d |> 
-    mutate(steps = steps / 1000, nhanes_mims = nhanes_mims / 1000,   # per 1000 steps / MIMS
-           ac = ac / 1e4)                                               # per 10,000 counts
-}
+
 
 make_rate_df = function(d) {
   d |> 
@@ -220,8 +217,7 @@ make_rate_df = function(d) {
            mv_rate_mims = mims_mv / actinet_mv,
            sed_rate_ac = ac_sed / actinet_sed,
            light_rate_ac = ac_light / actinet_light,
-           mv_rate_ac = ac_mv / actinet_mv) |> 
-    scale_volumes()
+           mv_rate_ac = ac_mv / actinet_mv) 
 }
 
 fit_rate_models = function(d, adjust = adjust_volume) {
@@ -247,6 +243,7 @@ cov_labels = function(volume_label) c(base_labels, if (adjust_volume) volume_lab
 ### modified actinet --primary  
 mods = fit_rate_models(subj_1d)
 
+
 m1 = mods$mims[[1]]
 m2 = mods$mims[[2]]
 m3 = mods$mims[[3]]
@@ -258,24 +255,32 @@ m7 = mods$ac[[1]]
 m8 = mods$ac[[2]]
 m9 = mods$ac[[3]]
 
-# MIMS (sed, light, mv) then steps (sed, light, mv)
-stargazer::stargazer(m1, m2, m3, m4, m5, m6,
+bonf_k = 9
+bonf_adj = function(x) (x * bonf_k)
+
+
+stargazer::stargazer(m4, m5, m6, m1, m2, m3, m7, m8, m9,
                      single.row = TRUE, digits = 1, report= "vc*", apply.p = bonf_adj,
                      font.size = "small",
-                     covariate.labels = cov_labels(c("MIMS (per 1000)", "Steps (per 1000)")),
-                     out = here::here("tables", "state_rates_mims_steps_1d.tex"))
-# (stargazer lists covariates in order of first appearance: ..., nhanes_mims, steps)
+                     dep.var.labels.include = FALSE,
+                     column.labels = c("Steps (sed)", "Steps (light)", "Steps (MVPA)", "MIMS (sed)", "MIMS (light)", "MIMS (MVPA)", 
+                                       "AC (sed)", "AC (light)", "AC (MVPA)"),
+                     out = here::here("tables", "state_rates_steps_mims_ac_1d.tex"))
 
-# activity counts
-stargazer::stargazer(m7, m8, m9, 
-                     single.row = TRUE, digits = 2, report= "vc*", apply.p = bonf_adj,
-                     font.size = "small",
-                     covariate.labels = cov_labels("Activity counts (per 10,000)"),
-                     out = here::here("tables", "state_rates_ac_1d.tex"))
 
 
 ### nested regressions 
-outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity counts (x10,000)")
+## update df with scaling 
+
+subj1d_scaled = 
+  subj_1d |> 
+  mutate(nhanes_mims = nhanes_mims / 1000,
+         steps = steps / 1000,
+         ac = ac / 10^5)
+svy_1d = svydesign(data=subj1d_scaled, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+                   weights=~wt_4yr_norm, nest=TRUE)  
+
+outcomes = c(steps = "Steps (x1000)", nhanes_mims = "MIMS (x1000)", ac = "Activity Counts (x100,000)")
 out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)  # decimals shown in the compact table
 
 ## ---------------------------------------------------------------------------
@@ -285,6 +290,7 @@ out_digits = c(steps = 2, nhanes_mims = 2, ac = 2)  # decimals shown in the comp
 rhs = c("M1: Sex only"                = "gender",
         "M2: + Age, BMI, race"        = "gender + cat_age_coarse + cat_bmi_coarse + cat_race",
         "M3: + Time in activity state" = "gender + cat_age_coarse + cat_bmi_coarse + cat_race + actinet_sed + actinet_light + actinet_mv")
+
 
 fit_one = function(y, f) svyglm(as.formula(paste(y, "~", f)), design = svy_1d, family = gaussian())
 
