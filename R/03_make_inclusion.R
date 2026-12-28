@@ -4,9 +4,9 @@ library(tidyverse)
 source(here::here("R", "reweight_accel.R"))
 source(here::here("R", "ac_helpers.R"))
 
-make_subj_incl = function(joined_summ, days_incl = 3) {
+make_subj_incl = function(joined_summ, full_df = covars, days_incl = 3, age_min = 18) {
   d = joined_summ |> 
-    filter(n_valid_days >= days_incl, age_in_years_at_screening >= 18) |> 
+    filter(n_valid_days >= days_incl, age_in_years_at_screening >= age_min) |> 
     mutate(cat_race =
              case_when(race_hispanic_origin == "Non-Hispanic White" ~ "NH White",
                        race_hispanic_origin == "Non-Hispanic Black" ~ "NH Black",
@@ -31,7 +31,7 @@ make_subj_incl = function(joined_summ, days_incl = 3) {
   
   # post-stratification for accelerometer non-participation: cycle x gender x race x age
   # relative to ALL MEC-examined adults in `covars`
-  d = reweight_accel(d, full = covars)
+  d = reweight_accel(d, full = full_df)
   d |> 
     mutate(wt_4yr = if (use_reweight) wt_4yr_adj else wt_4yr_unadj,
            wt_4yr_norm = if (use_reweight) wt_4yr_adj_norm else wt_4yr_unadj_norm) |> 
@@ -82,9 +82,9 @@ covars =
          full_sample_2_year_mec_exam_weight, cat_bmi,
          contains("stratum"), contains("psu"), standing_height_cm)
 
-covars = covars |> 
+covars = covars |>
   mutate(cat_age = cut(age_in_years_at_screening, breaks = c(0, 18, 30, 40, 50, 60, 70, 80, Inf), include.lowest = TRUE, right = FALSE))
-summary(covars$cat_age)
+# summary(covars$cat_age)
 
 summaries = read_csv(here::here("results","nhanes_daily_summaries_actinet.csv.gz"),
                      col_types = cols(SEQN = col_character()))
@@ -101,17 +101,16 @@ valid_key =
 
 write_rds(valid_key, here::here("results", "valid_day_key.rds"))
 
-### activity counts (AC) and log10 AC on valid days: total and by ActiNet state
-### (original = ac_sed etc., modified = ac_sedv3 etc.). Cached in results/ac_daily.rds
-ac_daily = make_ac_daily(valid_key)
+## get activity counts to add in 
+ac_daily = make_ac_daily(valid_key, force = FALSE)
 
 valid = valid |> 
   left_join(ac_daily |> mutate(SEQN = as.character(SEQN)), by = c("SEQN", "PAXDAYM"))
-stopifnot(!anyNA(valid$ac))
 
+## original actinet
 valid_actinet = 
   valid |> 
-  select(-contains("v2"), -contains("v3"))
+  select(-contains("mod"))
 
 
 valid_summarized = 
@@ -123,9 +122,9 @@ valid_summarized =
   mutate(across(.cols = everything(), ~if_else(is.nan(.x), NA, .x)))
 
 
-
+# day-level file
 joined = valid_actinet |> full_join(covars, by = "SEQN") 
-
+# subject-level file
 joined_summ = valid_summarized |> full_join(covars, by = "SEQN") 
 
 
@@ -133,20 +132,20 @@ write_rds(joined, here::here("results", "daily_df_joined.rds"))
 write_rds(joined_summ, here::here("results", "subj_df_joined.rds"))
 
 
-
+# final inclusion file 
 subj_incl = make_subj_incl(joined_summ)
 
 write_rds(subj_incl, here::here("results", "subj_df_include.rds"))
 
-## sensitivity 
 
-valid_actinet_intersect = 
+## modified actinet
+valid_actinet_mod  = 
   valid |> 
-  select(SEQN, PAXDAYM, contains("v3"), contains("nhanes"), steps, ac, log_ac) |> 
-  rename_with(.cols = contains("v3"), ~sub("v3.*", "", .x))
+  select(SEQN, PAXDAYM, contains("mod"), contains("nhanes"), steps, ac) |> 
+  rename_with(.cols = contains("mod"), ~sub("\\_mod.*", "", .x))
 
-valid_summarized_intersect = 
-  valid_actinet_intersect |> 
+valid_summarized_mod = 
+  valid_actinet_mod |> 
   group_by(SEQN) |> 
   summarize(across(-PAXDAYM, ~mean(.x, na.rm = TRUE)),
             n_valid_days = n(),
@@ -155,14 +154,14 @@ valid_summarized_intersect =
 
 
 
-joined = valid_actinet_intersect |> full_join(covars, by = "SEQN") 
+joined = valid_actinet_mod |> full_join(covars, by = "SEQN") 
 
-joined_summ = valid_summarized_intersect |> full_join(covars, by = "SEQN") 
+joined_summ = valid_summarized_mod |> full_join(covars, by = "SEQN") 
 
-write_rds(joined, here::here("results", "daily_df_joined_sens.rds"))
-write_rds(joined_summ, here::here("results", "subj_df_joined_sens.rds"))
+write_rds(joined, here::here("results", "daily_df_joined_mod.rds"))
+write_rds(joined_summ, here::here("results", "subj_df_joined_mod.rds"))
 
 
 subj_incl = make_subj_incl(joined_summ)
 
-write_rds(subj_incl, here::here("results", "subj_df_include_sens.rds"))
+write_rds(subj_incl, here::here("results", "subj_df_include_mod.rds"))

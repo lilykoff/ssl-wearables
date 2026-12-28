@@ -1,6 +1,7 @@
 library(tidyverse)
-
+## get numbers for inclusion diagram 
 covars = read_rds(here::here("data", "covariates_accel_mortality_df.rds")) 
+include = read_rds(here::here("results", "subj_df_include.rds")) 
 
 nrow(covars) ## start 
 # [1] 19931
@@ -43,3 +44,10 @@ length(older_18)
 # [1] 8664
 length(three_days)  - length(older_18)
 # [1] 3853
+
+## missing any covariates
+include |> 
+  filter(is.na(cat_bmi_coarse)) |> 
+  nrow()
+
+

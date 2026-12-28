@@ -1,20 +1,6 @@
 ### ac_helpers.R
-### Daily activity counts (AC) and log10 AC, total and by ActiNet state,
-### computed on valid days only with matrix operations (no pivot_longer).
-###
-### Definitions (per valid day, minute-level, wake+sleep wear time):
-###   ac     = sum_t AC_t                       (total activity counts per day)
-###   log_ac = sum_t log10(AC_t + 1)            (total log10 counts per day)
-### A minute is excluded (NA) if PAXPREDM == 3 (non-wear) or PAXFLGSM is TRUE
-### (flagged), matching how steps and MIMS are handled elsewhere.
-### State-specific versions use the ActiNet label of the same minute:
-###   ac_{sed,light,mv}, logac_{sed,light,mv}            original ActiNet labels
-###   ac_{sed,light,mv}v3, logac_{sed,light,mv}v3        modified ActiNet labels
-### so that  rename_with(sub("v3.*", ""))  in 03_make_inclusion.R maps the
-### modified columns onto the plain names, exactly as for steps_* and mims_*.
-###
-### A per-minute "rate" within a state is  logac_state / actinet_state  (mean
-### log10(AC+1) per minute in that state) or  ac_state / actinet_state.
+### Daily activity counts (AC) total and by ActiNet state,
+
 
 library(readr)
 library(dplyr)
@@ -55,8 +41,8 @@ make_ac_daily = function(valid_key,
                          data_dir = here::here("data"),
                          res_dir = here::here("results"),
                          cache = here::here("results", "ac_daily.rds"),
-                         recompute = FALSE) {
-  if (!recompute && file.exists(cache)) {
+                         force = FALSE) {
+  if (!force && file.exists(cache)) {
     out = readRDS(cache)
     if (identical(out$key_check, nrow(valid_key))) return(out$daily)
   }
@@ -66,7 +52,7 @@ make_ac_daily = function(valid_key,
   wear  = read_valid_wide(file.path(data_dir, "nhanes_PAXPREDM.csv.xz"), valid_key, "double")
   flags = read_valid_wide(file.path(data_dir, "nhanes_flags.csv.xz"), valid_key, "logical")
   st0   = read_valid_wide(file.path(res_dir, "nhanes_1440_actinet.csv.gz"), valid_key, "character")
-  st3   = read_valid_wide(file.path(res_dir, "nhanes_1440_actinet_v3.csv.gz"), valid_key, "character")
+  st3   = read_valid_wide(file.path(res_dir, "nhanes_1440_actinet_mod.csv.gz"), valid_key, "character")
 
   # all files were re-ordered to valid_key already; assert identical shape
   stopifnot(identical(dim(ac$mat), dim(wear$mat)), identical(dim(ac$mat), dim(flags$mat)),
@@ -77,7 +63,7 @@ make_ac_daily = function(valid_key,
   m = ac$mat
   m[(wear$mat == 3) %in% TRUE | flags$mat %in% TRUE] <- NA_real_
   rm(wear, flags); gc(verbose = FALSE)
-  lm = log10(m + 1)
+  # lm = log10(m + 1)
 
   state_sum = function(x, st, s) {
     x[is.na(st) | st != s] <- NA_real_
@@ -85,14 +71,14 @@ make_ac_daily = function(valid_key,
   }
 
   out = valid_key |>
-    mutate(ac = rowSums(m, na.rm = TRUE),
-           log_ac = rowSums(lm, na.rm = TRUE))
+    mutate(ac = rowSums(m, na.rm = TRUE))
+           # log_ac = rowSums(lm, na.rm = TRUE))
   for (s in c("sed", "light", "mv")) {
     out[[paste0("ac_", s)]]        = state_sum(m,  st0$mat, s)
-    out[[paste0("logac_", s)]]     = state_sum(lm, st0$mat, s)
-    out[[paste0("ac_", s, "v3")]]    = state_sum(m,  st3$mat, s)
-    out[[paste0("logac_", s, "v3")]] = state_sum(lm, st3$mat, s)
+    # out[[paste0("logac_", s)]]     = state_sum(lm, st0$mat, s)
+    out[[paste0("ac_", s, "_mod")]]    = state_sum(m,  st3$mat, s)
+    # out[[paste0("logac_", s, "_mod")]] = state_sum(lm, st3$mat, s)
   }
-  saveRDS(list(daily = out, key_check = nrow(valid_key)), cache)
+  write_rds(list(daily = out, key_check = nrow(valid_key)), cache)
   out
 }

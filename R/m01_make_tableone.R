@@ -4,21 +4,21 @@ library(survey)
 rm(list = ls())
 dir.create(here::here("tables"), showWarnings = FALSE)
 
+# write out tables 
+
 subj_incl = read_rds(here::here("results", "subj_df_include.rds"))
-subj_incl_sens = read_rds(here::here("results", "subj_df_include_sens.rds"))
+subj_incl_mod = read_rds(here::here("results", "subj_df_include_mod.rds"))
 
 
-subj_incl_v2 = 
+subj_incl_joined = 
   subj_incl |> 
-  left_join(subj_incl_sens |> select(SEQN, sactinet_light = actinet_light, sactinet_sleep = 
-                                       actinet_sleep, sactinet_sed = actinet_sed,
-                                     sactinet_mv = actinet_mv))
+  left_join(subj_incl_mod |> select(SEQN, sactinet_sleep = actinet_sleep, sactinet_sed = actinet_sed))
 
 
-svy_df_v2 = svydesign(data=subj_incl_v2, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
+svy_df = svydesign(data=subj_incl_joined, id=~masked_variance_pseudo_psu, strata=~masked_variance_pseudo_stratum,
                    weights=~wt_4yr_norm, nest=TRUE)    
-
-svy_df_v2 |> 
+# print table
+svy_df |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
                              actinet_light, actinet_mv, 
@@ -27,8 +27,8 @@ svy_df_v2 |>
                  by = gender, 
                  statistic = list(all_continuous() ~ "{mean} ({sd})"))
 
-### final table 
-table1 = svy_df_v2 |> 
+# save table
+table1 = svy_df |> 
   tbl_svysummary(include = c(n_valid_days, gender, data_release_cycle, 
                              actinet_sleep, sactinet_sleep, actinet_sed, sactinet_sed, 
                              actinet_light, actinet_mv, 

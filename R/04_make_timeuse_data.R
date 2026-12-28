@@ -2,8 +2,7 @@ library(tidyverse)
 library(survey)
 library(viridis)
 force1 = force2 = force3 = TRUE
-daily = read_rds(here::here("results", "daily_df_joined.rds"))
-subj = read_rds(here::here("results", "subj_df_include.rds"))
+
 day_key = read_rds(here::here("results", "valid_day_key.rds"))
 
 
@@ -11,6 +10,8 @@ out1 = c(here::here("results", "time_use_walmsley.rds"),
         here::here("results", "time_use_walmsley_wkday.rds"))
 
 if(!all(file.exists(out1)) || force1) {
+  daily = read_rds(here::here("results", "daily_df_joined.rds"))
+  subj = read_rds(here::here("results", "subj_df_include.rds"))
   walmsley = read_csv(here::here("results", "nhanes_1440_actinet.csv.gz"), col_types = cols(SEQN = col_character()))
   
   # remove NH nonwear minutes 
@@ -60,9 +61,10 @@ if(!all(file.exists(out1)) || force1) {
   
   walmsley_valid_svy =
     walmsley_small |> 
-    inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
+    inner_join(daily |> dplyr::select(SEQN, PAXDAYM),
                by = join_by(SEQN, PAXDAYM)) |> 
-    filter(SEQN %in% subj$SEQN)
+    filter(SEQN %in% subj$SEQN) |> 
+    left_join(subj |> select(SEQN, wt_4yr), by = join_by(SEQN)) ## add in adjusted weights
   
   summary_min = 
     walmsley_valid |> 
@@ -78,7 +80,7 @@ if(!all(file.exists(out1)) || force1) {
   
   summary_min_svy =
     walmsley_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> # don't need to turn into 4 year weights because we renormalize below 
+    rename(wt  = wt_4yr) |> 
     pivot_longer(cols = starts_with("min")) |>
     mutate(min = as.numeric(sub(".*min\\_", "", name))) |>
     group_by(min, PAXDAYWM) |>
@@ -115,7 +117,7 @@ if(!all(file.exists(out1)) || force1) {
   
   summary_min_svy_wkday =
     walmsley_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> 
+    rename(wt  = wt_4yr) |> 
     mutate(weekday = PAXDAYWM %in% c(2:6)) |> 
     group_by(SEQN, weekday) |> 
     mutate(n_valid_days = n()) |> 
@@ -145,14 +147,15 @@ if(!all(file.exists(out1)) || force1) {
 
 
 #### repeat, sensitivity analysis 
-out2 = c(here::here("results", "time_use_walmsley_sens.rds"),
-        here::here("results", "time_use_walmsley_wkday_sens.rds"))
+out2 = c(here::here("results", "time_use_walmsley_mod.rds"),
+        here::here("results", "time_use_walmsley_wkday_mod.rds"))
 
 if(!all(file.exists(out2)) || force2) {
-  daily = read_rds(here::here("results", "daily_df_joined_sens.rds"))
+  daily = read_rds(here::here("results", "daily_df_joined_mod.rds"))
   
-  subj = read_rds(here::here("results", "subj_df_include_sens.rds"))
-  walmsley = read_csv(here::here("results", "nhanes_1440_actinet_v3.csv.gz"), col_types = cols(SEQN = col_character()))
+  subj = read_rds(here::here("results", "subj_df_include_mod.rds"))
+  
+  walmsley = read_csv(here::here("results", "nhanes_1440_actinet_mod.csv.gz"), col_types = cols(SEQN = col_character()))
   
   paxpred = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
                      col_types = cols(SEQN = col_character()))
@@ -199,9 +202,10 @@ if(!all(file.exists(out2)) || force2) {
   
   walmsley_valid_svy =
     walmsley_small |> 
-    inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
+    inner_join(daily |> dplyr::select(SEQN, PAXDAYM),
                by = join_by(SEQN, PAXDAYM)) |> 
-    filter(SEQN %in% subj$SEQN)
+    filter(SEQN %in% subj$SEQN) |> 
+    left_join(subj |> select(SEQN, wt_4yr), by = join_by(SEQN)) ## add in adjusted weights
   
   summary_min = 
     walmsley_valid |> 
@@ -217,7 +221,7 @@ if(!all(file.exists(out2)) || force2) {
   
   summary_min_svy =
     walmsley_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> # don't need to turn into 4 year weights because we renormalize below 
+    rename(wt  = wt_4yr) |> 
     pivot_longer(cols = starts_with("min")) |>
     mutate(min = as.numeric(sub(".*min\\_", "", name))) |>
     group_by(min, PAXDAYWM) |>
@@ -236,7 +240,7 @@ if(!all(file.exists(out2)) || force2) {
     full_join(summary_min_svy |> rename_with(.cols = -c(min, PAXDAYWM), .fn = ~paste0(.x, "_svywtd")),
               by = join_by(min, PAXDAYWM))
   
-  write_rds(summary_ov, here::here("results", "time_use_walmsley_sens.rds"))
+  write_rds(summary_ov, here::here("results", "time_use_walmsley_mod.rds"))
   
   ### make weekday/weekend 
   summary_min_wkday = 
@@ -254,7 +258,7 @@ if(!all(file.exists(out2)) || force2) {
   
   summary_min_svy_wkday =
     walmsley_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> 
+    rename(wt  = wt_4yr) |> 
     mutate(weekday = PAXDAYWM %in% c(2:6)) |> 
     group_by(SEQN, weekday) |> 
     mutate(n_valid_days = n()) |> 
@@ -279,7 +283,7 @@ if(!all(file.exists(out2)) || force2) {
     full_join(summary_min_svy_wkday |> rename_with(.cols = -c(min, weekday), .fn = ~paste0(.x, "_svywtd")),
               by = join_by(min, weekday))
   
-  write_rds(summary_ov_wkday, here::here("results", "time_use_walmsley_wkday_sens.rds"))
+  write_rds(summary_ov_wkday, here::here("results", "time_use_walmsley_wkday_mod.rds"))
   
   
 }
@@ -290,6 +294,8 @@ out3 = c(here::here("results", "time_use_paxpred.rds"),
         here::here("results", "time_use_paxpred_wkday.rds"))
 
 if(!all(file.exists(out3)) || force3){ 
+  subj = read_rds(here::here("results", "subj_df_include.rds"))
+  daily = read_rds(here::here("results", "daily_df_joined.rds"))
   paxpred = read_csv(here::here("data", "nhanes_PAXPREDM.csv.xz"),
                      col_types = cols(SEQN = col_character()))
   
@@ -301,9 +307,10 @@ if(!all(file.exists(out3)) || force3){
   
   paxpred_valid_svy =
     paxpred_valid |> 
-    inner_join(daily |> dplyr::select(SEQN, PAXDAYM, full_sample_2_year_mec_exam_weight),
+    inner_join(daily |> dplyr::select(SEQN, PAXDAYM),
                by = join_by(SEQN, PAXDAYM)) |> 
-    filter(SEQN %in% subj$SEQN)
+    filter(SEQN %in% subj$SEQN) |> 
+    left_join(subj |> select(SEQN, wt_4yr), by = join_by(SEQN)) ## add in adjusted weights
   
   summary_min = 
     paxpred_valid |> 
@@ -319,7 +326,7 @@ if(!all(file.exists(out3)) || force3){
   
   summary_min_svy =
     paxpred_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> # don't need to turn into 4 year weights because we renormalize below 
+    rename(wt  = wt_4yr) |> 
     pivot_longer(cols = starts_with("min")) |>
     mutate(min = as.numeric(sub(".*min\\_", "", name))) |>
     group_by(min, PAXDAYWM) |>
@@ -356,7 +363,7 @@ if(!all(file.exists(out3)) || force3){
   
   summary_min_svy_wkday =
     paxpred_valid_svy |>
-    rename(wt  = full_sample_2_year_mec_exam_weight ) |> 
+    rename(wt  = wt_4yr) |> 
     mutate(weekday = PAXDAYWM %in% c(2:6)) |> 
     group_by(SEQN, weekday) |> 
     mutate(n_valid_days = n()) |> 

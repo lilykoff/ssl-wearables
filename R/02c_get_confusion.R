@@ -11,11 +11,7 @@ joined_files = list.files(here::here("results", "nhanes_joined_actinet"),
                           full.names = TRUE)
 
 
-# x = read_csv(joined_files[1])
-# table(x$pred_hmm_walmsley, x$pred_walmsley)
-# unique(x$pred_hmm_walmsley)
-# unique(x$pred_hmm_willetts)
-## make 1440 
+
 f = joined_files[1]
 
 get_confusion = function(f) {
@@ -25,8 +21,8 @@ get_confusion = function(f) {
     select(SEQN, minute, PAXDAYM, PAXMTSM, PAXFLGSM, PAXPREDM, contains("steps"), 
            actinet_min) %>% 
     mutate(across(c(contains("actinet"), contains("steps"), PAXPREDM), ~if_else(!is.na(PAXFLGSM), NA, .x)),
-           across(c(contains("actinet"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x))) |> 
-    mutate(actinet_min_cons = if_else(PAXPREDM == 2, "sleep", actinet_min))
+           across(c(contains("actinet"), contains("steps")), ~if_else(PAXPREDM == 3 & !is.na(PAXPREDM), NA, .x)))  
+    # mutate(actinet_min_mod = if_else(PAXPREDM == 1 & actinet_min == "sleep", "sed", actinet_min))   ## actinet modified 
   
   with(temp, table(actinet_min, PAXPREDM, PAXDAYM)) %>% 
     as_tibble() |> 

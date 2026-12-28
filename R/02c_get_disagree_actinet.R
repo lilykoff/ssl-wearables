@@ -1,10 +1,7 @@
-## analyze preds
 library(dplyr)
 library(readr)
 library(future)
 library(furrr)
-## get daily summaries 
-
 
 joined_files = list.files(here::here("results", "nhanes_joined_actinet"), 
                           recursive = TRUE,
