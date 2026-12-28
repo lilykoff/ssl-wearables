@@ -102,7 +102,7 @@ walm_p =
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
   scale_x_continuous(breaks = seq(240, 1440, 240), labels = seq(4, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
-  labs(x = "Hour of day", y = "Share of time", title ="ActiNet Original") +
+  labs(x = "Hour of day", y = "Share of Time", title ="ActiNet Original") +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),
@@ -119,7 +119,7 @@ walm_p_mod =
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
   scale_x_continuous(breaks = seq(240, 1440, 240), labels = seq(4, 24, 4), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks =seq(0, 1, .1)) +
-  labs(x = "Hour of day", y = "Share of time", title ="ActiNet Modified") +
+  labs(x = "Hour of day", y = "Share of Time", title ="ActiNet Modified") +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),
@@ -155,7 +155,7 @@ paxpred_wday |>
   geom_col(width = 1, position = position_stack(reverse = TRUE), colour = NA) +
   scale_x_continuous(breaks = seq(0, 1440, 120), labels = seq(0, 24, 2), limits = c(0, 1440), expand = c(0, 0)) +
   scale_y_continuous(labels = scales::percent, expand = c(0, 0), breaks = seq(0, 1, .1)) +
-  labs(x = "Hour of day", y = "Share of time", title ="Time Use, PAXPRED Categories") +
+  labs(x = "Hour of day", y = "Share of Time", title ="Time Use, PAXPRED Categories") +
   theme(panel.grid = element_blank(), legend.position = "bottom") +
   facet_wrap(.~wday) + 
   scale_fill_manual(values = c("#290AD8FF", "#3FA0FFFF", "#FFAD72FF", "#A50021FF"),

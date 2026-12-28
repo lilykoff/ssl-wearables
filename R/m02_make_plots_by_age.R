@@ -146,6 +146,10 @@ means_df_mod |>
   filter(metric == "actinet_mv", age_in_years_at_screening %in% c(20, 80)) 
 
 means_df_mod |> 
+  filter(metric == "actinet_sleep", age_in_years_at_screening %in% c(20, 80)) |> 
+  mutate(mean = mean / 60)
+  
+means_df_mod |> 
   filter(metric == "actinet_sleep") |> 
   group_by(gender) |> 
   summarize(min = min(fitted_mean), 

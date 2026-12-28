@@ -159,7 +159,7 @@ p_mims_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Mean in Reference Group", title = "MIMS: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "MIMS Intercept") +
   # scale_y_continuous(breaks = seq(-2, 1.5, .5)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -174,7 +174,7 @@ p_steps_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Steps: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Steps Intercept") +
   scale_y_continuous(breaks = seq(-2, 12, 2)) +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
@@ -189,7 +189,7 @@ p_ac_int =
   geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
   geom_line(linewidth = 1.1) +
   scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
-  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Activity Counts: Functional Intercept") +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "AC Intercept") +
   geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
   scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
                     name = "Confidence Band Type")  +
@@ -197,6 +197,49 @@ p_ac_int =
 
 png(here::here("figures", "fosr_res.png"), width = 12, height = 10, units = "in", res = 350)
 p_steps + p_mims + p_ac + p_steps_int + p_mims_int + p_ac_int + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
+dev.off()
+
+p1 = ac_coef |> 
+  filter(var_name == "(Intercept)") |> 
+  mutate(var = "AC") |> 
+  bind_rows(mims_coef |> filter(var_name == "(Intercept)") |> 
+              mutate(var = "MIMS")) |> 
+  bind_rows(steps_coef |> filter(var_name == "(Intercept)") |> 
+              mutate(var = "Steps")) |> 
+  mutate(var =factor(var, levels=c("Steps", "MIMS", "AC"))) |> 
+  ggplot(aes(x = l, y = beta_hat)) +
+  facet_wrap(.~var, nrow = 1, scales = "free_y") + 
+  geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+  geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+  geom_line(linewidth = 1.1) +
+  scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Functional Intercepts") +
+  geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+  scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                    name = "Confidence Band Type")  +
+  theme(legend.position = "bottom")
+
+p2 = ac_coef |> 
+  filter(var_name == "genderMale") |> 
+  mutate(var = "AC") |> 
+  bind_rows(mims_coef |> filter(var_name == "genderMale") |> 
+              mutate(var = "MIMS")) |> 
+  bind_rows(steps_coef |> filter(var_name == "genderMale") |> 
+              mutate(var = "Steps")) |> 
+  mutate(var =factor(var, levels=c("Steps", "MIMS", "AC"))) |> 
+  ggplot(aes(x = l, y = beta_hat)) +
+  facet_wrap(.~var, nrow = 1, scales = "free_y") + 
+  geom_ribbon(aes(ymin = lower_joint, ymax = upper_joint, fill = "Joint"), alpha = .25) +
+  geom_ribbon(aes(ymin = lower_pw, ymax = upper_pw, fill = "Pointwise"), alpha = .5) +
+  geom_line(linewidth = 1.1) +
+  scale_x_continuous(breaks = seq(120, 1440, 240), labels = c("02:00", "06:00", "10:00", "14:00", "18:00", "22:00")) +
+  labs(x = "Time of Day", y = "Mean in Reference Group", title = "Functional Coefficients") +
+  geom_hline(aes(yintercept = 0), color = "#666666", linetype = "dashed", linewidth = 1.1) +
+  scale_fill_manual(values = c("Joint" = "#72D9FFFF", "Pointwise" = "#3FA0FFFF"),
+                    name = "Confidence Band Type")  +
+  theme(legend.position = "bottom")
+png(here::here("figures", "fosr_res.png"), width = 12, height = 10, units = "in", res = 350)
+p2 / p1 + plot_layout(guides = "collect", axes = "collect") + plot_annotation(tag_levels = "A") & theme(legend.position = "bottom")
 dev.off()
 
 ## supplement fig 

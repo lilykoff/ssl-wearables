@@ -72,7 +72,7 @@ kableExtra::kable(sex_wide, format = "latex", booktabs = TRUE,
   writeLines(here::here("tables", "nested_sex_difference.tex"))
 
 p_sex = sex_tab |>
-  mutate(outcome = if_else(outcome == "Activity counts (x100,000)", "AC (x10^5)", outcome),
+  mutate(outcome = if_else(outcome == "Activity Counts (x100,000)", "AC (x10^5)", outcome),
          outcome = fct_relevel(outcome, "AC (x10^5)", after = 2),
          outcome = fct_relevel(outcome, "Steps (x1000)", after = 0)) |> 
   ggplot(aes(x = estimate, y = fct_rev(model), color = model)) +
@@ -84,7 +84,7 @@ p_sex = sex_tab |>
   labs(x = "Male minus female (Bonferroni-adjusted 95% CI)", y = NULL, title = "Sex difference across nested models") +
   theme(legend.position = "none")
 
-png(here::here("figures", "nested_sex_coefs.png"), width = 14, height = 4, units = "in", res = 350)
+png(here::here("figures", "nested_sex_coefs.png"), width = 12, height = 6, units = "in", res = 350)
 p_sex
 dev.off()
 
@@ -139,7 +139,7 @@ pooled = sex_tab |> filter(model == names(rhs)[2]) |> select(outcome, pooled = e
 
 p_within = within_age |>
   left_join(pooled, by = "outcome") |>
-  mutate(outcome = if_else(outcome == "Activity counts (x100,000)", "AC (x10^5)", outcome),
+  mutate(outcome = if_else(outcome == "Activity Counts (x100,000)", "AC (x10^5)", outcome),
          outcome = fct_relevel(outcome, "AC (x10^5)", after = 2),
          outcome = fct_relevel(outcome, "Steps (x1000)", after = 0)) |> 
   ggplot(aes(x = estimate, y = fct_rev(factor(age)))) +
