@@ -1,28 +1,17 @@
 library(dplyr)
 force = FALSE
-# path = "/project/koffman_project/ssl-wearables"
 source(here::here("R", "utils.R"))
-
+### run this on HPC 
+# joins nhanes and actinet and writes out a minute-level file per person
 ifold = get_fold() 
 
-
+# summary min files from nhanes_80hz repo 
 nh_path = here::here("../nhanes_80hz/data/summary_min")
+
+# 
 
 actinet_files = list.files(
   here::here(path, "data", "actinet"),
-  full.names = TRUE,
-  pattern = "csv",
-  recursive = TRUE
-)
-walmsley_files = list.files(
-  here::here(path, "data", "nhanes_pred", "walmsley_w30"),
-  full.names = TRUE,
-  pattern = "csv",
-  recursive = TRUE
-)
-
-willett_files = list.files(
-  here::here(path, "data", "nhanes_pred", "willetts_w30"),
   full.names = TRUE,
   pattern = "csv",
   recursive = TRUE
@@ -43,8 +32,8 @@ smin_ids =  sub("\\.csv\\.gz.*", "",
 har_ids = sub("\\.csv\\.gz.*", "", 
               basename(actinet_files))
 
+# missing ones just didn't have any wear data to run on 
 smin_ids[which(!(smin_ids %in% har_ids))]
-### INVESTIGATE "83519"
 har_ids[which(!(har_ids %in% smin_ids))]
 
 
@@ -58,16 +47,11 @@ filenames_df =
   filenames_df %>% 
   mutate(fold = rep(1:200, each = ceiling(nrow(filenames_df)/200))[1:nrow(filenames_df)])
 
-# filenames_df |> 
-#   filter(seqn %in% c("75416", "74344", "77693", "63656", "64736", "70181")) |> 
-#   pull(fold)
 df_temp = 
   filenames_df %>% 
   filter(fold == ifold) 
 
-# filenames_df
-# row = 1
-
+# join nhanes summary min and actinet predictions 
 join_and_write = function(row, data){
   temp = data[row, ]
   out = here::here(path, "results", "nhanes_joined_actinet", temp$wave, paste0(temp$seqn, ".csv.gz"))
@@ -84,6 +68,7 @@ join_and_write = function(row, data){
             sleep == 1 ~ "sleep"
           ))
           
+        # summarize at the minute level 
         wa_summ = 
           wa |> 
           mutate(minute = lubridate::floor_date(time, unit = "minutes")) |> 
